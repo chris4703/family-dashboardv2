@@ -60,7 +60,7 @@ function WallHeaderRow({ now, lost, weather, places = [], onNewspaper }: WallHea
   return (
     <header className="wall-header" data-wall-card="header">
       <div className="wall-word">
-        THE CLARK CHRONICLE
+        <span className="wall-brand">THE CLARK CHRONICLE</span>
         {lost
           ? <small className="wall-lost" role="alert"><span className="wall-lost-mark" aria-hidden="true">!</span>{lost}</small>
           : <small>{dateUnder ? clock.date : 'FAMILY PORTAL'}</small>}

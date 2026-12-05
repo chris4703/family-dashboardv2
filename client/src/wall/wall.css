@@ -88,10 +88,13 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   background: linear-gradient(90deg, transparent, var(--line) 12%, var(--line) 88%, transparent);
 }
 .wall-word {
-  font-size: 46px; line-height: 1.1; letter-spacing: .34em; font-weight: 600;
+  min-width: 0; white-space: nowrap; container-type: inline-size;
+  font-size: 38px; line-height: 1.1; letter-spacing: .12em; font-weight: 600;
   background: linear-gradient(180deg, var(--wall-foil), var(--line) 55%, var(--gold));
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
+.wall .wall-header > .wall-word { flex: 1 1 0; }
+.wall-brand { display: block; font-size: clamp(24px, 6cqw, 38px); }
 .wall-word small {
   display: block; margin-top: 6px; font-size: 20px; font-weight: 400; letter-spacing: .3em;
   color: var(--on-bg-2); -webkit-text-fill-color: var(--on-bg-2);
@@ -104,10 +107,10 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid currentColor;
   display: inline-grid; place-items: center; font-size: 20px; letter-spacing: 0;
 }
-.wall-when { display: flex; align-items: baseline; gap: 26px; text-align: right; }
-.wall-date-column { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; }
-.wall-newspaper-button { min-height: 64px; padding: 0 12px; border: 0; background: transparent; color: var(--on-bg-2); font-size: 20px; cursor: pointer; }
-.wall-date { font-size: 34px; color: var(--on-bg-2); }
+.wall-when { flex: none; display: flex; align-items: center; height: 104px; gap: 20px; text-align: right; }
+.wall-date-column { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; height: 104px; gap: 0; }
+.wall-newspaper-button { box-sizing: border-box; flex: 0 0 64px; height: 64px; min-height: 64px; padding: 0 12px; margin: 0; border: 0; background: transparent; color: var(--on-bg-2); font-size: 20px; line-height: 1; cursor: pointer; }
+.wall-date { font-size: 34px; line-height: 1; white-space: nowrap; color: var(--on-bg-2); }
 .wall-clock { font-size: 88px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--on-bg); }
 .wall-clock span { font-size: 36px; color: var(--on-accent); margin-left: 8px; letter-spacing: .08em; }
 
