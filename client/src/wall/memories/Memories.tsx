@@ -66,6 +66,7 @@ function Arrow({ way }: { way: 'before' | 'after' }) {
 export function WallMemoriesView({ set, currentId, sizes, failed, onClose, onShow, onSize, onFailed, onMore, moreState, swipe }: WallMemoriesViewProps) {
   const photos = allPhotos(set);
   const current: MemoryPhoto | null = photos.find((photo) => photo.id === currentId) ?? photos[0] ?? null;
+  const familyAlbum = current?.src.startsWith('/api/panel/m/pensieve/google/') ?? false;
   const date = dayWords(set.date);
   const bar = (
     <header className="wall-mem-bar">
@@ -75,8 +76,8 @@ export function WallMemoriesView({ set, currentId, sizes, failed, onClose, onSho
       </button>
       <div className="wall-view-name">
         <div>
-          <h1>ON THIS DAY</h1>
-          <p>{date ? `${date} · from the Pensieve` : 'from the Pensieve'}</p>
+          <h1>{familyAlbum ? 'FAMILY PHOTOS' : 'ON THIS DAY'}</h1>
+          <p>{familyAlbum ? 'From our shared album' : date ? `${date} · family photos` : 'Family photos'}</p>
         </div>
       </div>
       {current ? (
@@ -210,7 +211,7 @@ export function WallMemoriesView({ set, currentId, sizes, failed, onClose, onSho
       </div>
 
       <aside className="wall-card wall-mem-side" aria-label="About this photo">
-        <p className="wall-label">The Pensieve</p>
+        <p className="wall-label">Family photos</p>
         <p className="wall-mem-yr">{current.year}</p>
         <p className="wall-mem-ago">{current.ago}</p>
         {who ? <p className="wall-mem-who" data-mem-who="" style={{ WebkitLineClamp: nameLines }}>{who}</p> : null}
@@ -222,7 +223,7 @@ export function WallMemoriesView({ set, currentId, sizes, failed, onClose, onSho
         ) : null}
         <div className="wall-mem-rule" />
         <p className="wall-mem-set">
-          <b>This day in {current.year}</b>
+          <b>{familyAlbum ? `Family album · ${current.year}` : `This day in ${current.year}`}</b>
           <span>{year.items.length < 100 ? 'photo ' : ''}{place} of {year.items.length}</span>
         </p>
         {more > 0 && onMore ? (
@@ -231,7 +232,7 @@ export function WallMemoriesView({ set, currentId, sizes, failed, onClose, onSho
           </button>
         ) : more > 0 ? (
           <p className="wall-mem-more" data-mem-more={more}>
-            {more === 1 ? '1 more photo from this day is' : `${more} more photos from this day are`} on the Pensieve page.
+            {more === 1 ? '1 more photo from this day is' : `${more} more photos from this day are`} in the family photo library.
           </p>
         ) : null}
         <div className="wall-mem-thumbs">

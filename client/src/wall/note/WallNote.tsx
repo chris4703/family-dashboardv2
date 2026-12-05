@@ -41,6 +41,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { WallPanel } from '../contract.ts';
+import { call, type OwleryNote } from '../../api.ts';
 import { useWallHold } from '../hold.ts';
 import { KitPicture } from '../kit/KitPicture.tsx';
 import type { KitLists } from '../kit/kit.ts';
@@ -80,7 +81,7 @@ export type WallNoteProps = {
   kit?: KitLists;
 };
 
-export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: WallNoteProps) {
+export function WallNote({ panel, reload, onHome, board: given, use: givenUse, kit }: WallNoteProps) {
   const board = given ?? wallNoteBoard();
   const use = givenUse ?? wallNoteUse();
   const state = useSyncExternalStore(board.subscribe, board.state, board.state);
@@ -90,6 +91,9 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
   const [lastLineAt, setLastLineAt] = useState<number | null>(null);
   const [noRoom, setNoRoom] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [duration, setDuration] = useState('300');
+  const [customMinutes, setCustomMinutes] = useState('300');
+  const [expiryMessage, setExpiryMessage] = useState('Default: 5 hours from the first stroke.');
   /** The note-in-use's renewal count (use.ts): each new one touches the hold. */
   const [renewal, setRenewal] = useState(0);
 
@@ -239,19 +243,30 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
   const saving = savingWords(state);
   const empty = state.strokes.length === 0 && !fingerDown;
   const choose = (next: NotePen) => setPen(next);
+  const saveDuration = async () => {
+    const minutes = duration === 'forever' ? null : Number(duration === 'custom' ? customMinutes : duration);
+    if (minutes !== null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 10080)) { setExpiryMessage('Choose 1 to 10080 minutes.'); return; }
+    if (state.owed) { setExpiryMessage('Please wait for the drawing to finish saving.'); return; }
+    try {
+      const result = await call<{ note: OwleryNote | null }>('/api/panel/m/owlery/note/expiry', { method: 'POST', body: JSON.stringify({ minutes }) });
+      board.adopt(result.note);
+      await reload();
+      setExpiryMessage(minutes === null ? 'This note stays until cleared.' : `Note duration set to ${minutes} minutes.`);
+    } catch { setExpiryMessage('Could not save the duration. Please try again.'); }
+  };
 
   return (
     <div className="wall-note" data-wall-note="">
       <header className="wall-note-bar">
-        <button type="button" className="wall-home-btn" data-wall-home="" aria-label="Close the note: back to the board" onClick={onHome}>
+        <button type="button" className="wall-home-btn" data-wall-home="" aria-label="Close the note: back to the board" onClick={() => { void reload(); onHome(); }}>
           <NoteMark kind="close" />
           <span>CLOSE</span>
         </button>
         <div className="wall-note-name">
           <span className="wall-note-name-mark" aria-hidden="true"><KitPicture place="mark" name="note" on="ground" size={64} kit={kit} /></span>
           <div>
-            <h1>THE NOTE</h1>
-            <p>THE FAMILY&rsquo;S OWN · IT STAYS UNTIL IT IS CLEARED</p>
+            <h1>FAMILY NOTE</h1>
+            <p>A SHARED DRAWING FOR EVERYONE</p>
           </div>
         </div>
         <button type="button" className="wall-note-act" data-note-undo="" disabled={!undo.can} onClick={() => board.undo()}>
@@ -282,7 +297,7 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
             {empty && !state.cleared ? (
               <div className="wall-note-clean" aria-hidden="true">
                 <p className="wall-note-clean-head">A clean sheet.</p>
-                <p>Write with a finger. It stays until someone clears it.</p>
+                <p>Write with a finger. Notes stay for 5 hours by default.</p>
               </div>
             ) : null}
           </div>
@@ -304,6 +319,7 @@ export function WallNote({ panel, onHome, board: given, use: givenUse, kit }: Wa
         </section>
 
         <aside className="wall-note-tools" aria-label="Pens" style={{ '--pen-now': `var(${NOTE_INKS.find((ink) => ink.id === pen)?.token ?? '--ink-2'})` } as CSSProperties}>
+          <div className="wall-note-expiry"><label htmlFor="note-duration">Show note for</label><select id="note-duration" value={duration} onChange={(event) => setDuration(event.currentTarget.value)}><option value="300">5 hours (default)</option><option value="60">1 hour</option><option value="1440">24 hours</option><option value="forever">Until cleared</option><option value="custom">Custom minutes</option></select>{duration === 'custom' && <input aria-label="Duration in minutes" type="number" min="1" max="10080" value={customMinutes} onChange={(event) => setCustomMinutes(event.currentTarget.value)} />}<button type="button" disabled={!state.strokes.length || state.owed > 0} onClick={() => void saveDuration()}>Set duration</button><small role="status">{expiryMessage}</small></div>
           <p className="wall-note-tools-label"><span>INK</span><em>pick a pen</em></p>
           <div className="wall-note-inks">
             {NOTE_INKS.map((ink) => (

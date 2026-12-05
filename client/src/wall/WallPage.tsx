@@ -13,11 +13,13 @@ function seasonFromDocument(): SeasonPayload {
 }
 import { WALL_H, WALL_W, type WallDoor, type WallPanel, type WallView, type WallViewHostProps } from './contract.ts';
 import { HomeBoard } from './home/HomeBoard.tsx';
+import { FamilyDashboard } from './home/FamilyDashboard.tsx';
+import { FamilyVoice } from './home/FamilyVoice.tsx';
 import { CLOCK_TICK_MS, houseDay, houseLostLine } from './home/header.ts';
 import { createPanelReader, todaysPanel } from './home/reader.ts';
 import { buildMark, createFreshWatch, documentBuildMark, FRESH_REQUEST_MS, type FreshReloaded } from './home/fresh.ts';
 import { WallViewHost, useWallAutoView } from './views/WallViewHost.tsx';
-import { PatButton, PatLayer, PatProvider, usePat, usePatNow } from './pat/Pat.tsx';
+import { PatLayer, PatProvider, usePat, usePatNow } from './pat/Pat.tsx';
 import { createFeedBridge } from './timers/bridge.ts';
 import { TimersLayer, TimersProvider, useTimersNow } from './timers/Timers.tsx';
 import { wallMayReload } from './reload-rule.ts';
@@ -164,6 +166,7 @@ function WallStage() {
   const [view, setViewState] = useState<WallBaseView>('home');
   const [memories, setMemories] = useState<WallMemoriesOpen | null>(null);
   const shown: WallView = memories ? 'memories' : view;
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [focusPerson, setFocusPerson] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
   // What the home board and the doors are handed: none of another house day's blocks as today's (ISC-178).
@@ -334,7 +337,7 @@ function WallStage() {
       >
         {view === 'home'
           ? (
-            <HomeBoard
+            typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('custom') === '1' ? <FamilyDashboard panel={panel} now={now} lost={lost} onDoor={(door) => setView(door)} onVoice={() => setVoiceOpen(true)} onNote={() => setView('note')} under={memories !== null || voiceOpen} /> : <HomeBoard
               panel={panel}
               now={now}
               lost={lost}
@@ -343,8 +346,8 @@ function WallStage() {
               onRing={(id) => setView('family', id)}
               onMemories={openMemories}
               onNote={() => setView('note')}
-              under={memories !== null}
-              pat={<PatButton />}
+              under={memories !== null || voiceOpen}
+              pat={<button type="button" className="wall-pat-button" aria-label="Talk to Jeeves" onClick={() => setVoiceOpen(true)}><span className="wall-pat-orb" aria-hidden="true"><i className="wall-pat-orb-halo" /><i className="wall-pat-orb-mark" /></span><span className="wall-pat-door-words"><b>JEEVES</b><span>tap to talk</span></span></button>}
               places={placesOn}
             />
           )
@@ -357,12 +360,13 @@ function WallStage() {
               houseAnswer={houseAnswer}
             />
           )}
-        {/* The Daily Burrow (lane F): a layer over the home board, only on home with the viewer closed, under Pat and the timers. */}
+        {/* The Clark Chronicle (lane F): a layer over the home board, only on home with the viewer closed, under Pat and the timers. */}
         {FRONT_PAGE_READY && view === 'home' && !memories
-          ? <FrontPage panel={panel} now={now} lost={lost} patActive={pat.active} openPhoto={openMemories} />
+          ? <FrontPage panel={panel} now={now} lost={lost} patActive={pat.active || voiceOpen} openPhoto={openMemories} />
           : null}
         {/* What Pat just added by voice, with Undo (lane H, H3): read with the panel the moment her turn ends. Its z-index
             (108) sets it over Pat (50) and under the timers' cards (110, 120), so it mounts here and the timers' layer stays last. */}
+        {voiceOpen && <FamilyVoice onClose={() => setVoiceOpen(false)} />}
         <VoiceUndoLayer panel={panel} reload={reload} />
         {memories && <WallMemories opened={memories.opened} slides={memories.slides} onClose={closeMemories} />}
         <PatLayer />

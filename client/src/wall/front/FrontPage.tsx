@@ -1,5 +1,5 @@
 /**
- * The Daily Burrow (run ISA wall-kit F5, ISC-40 to ISC-51,
+ * The Clark Chronicle (run ISA wall-kit F5, ISC-40 to ISC-51,
  * ISC-108 to ISC-114, ISC-129 to ISC-131, ISC-154): lane F's file.
  *
  * The shell mounts this once, as a layer over the home board, only while the
@@ -136,7 +136,9 @@ function FrontPageLayer({ panel, now, lost, patActive, openPhoto }: WallFrontPag
   const [, bumpClips] = useState(0);
   const liveEntries = panel?.blocks.pensieve?.front?.live;
   const onClipFailed = useCallback(() => bumpClips((n) => n + 1), []);
-  const order = leadOrder(wallSlides(panel?.blocks.pensieve), panel?.blocks.pensieve?.front);
+  const order = panel?.blocks.pensieve?.source === 'google_album'
+    ? wallSlides(panel.blocks.pensieve).map((slide) => ({ slide, motion: null }))
+    : leadOrder(wallSlides(panel?.blocks.pensieve), panel?.blocks.pensieve?.front);
   useEffect(() => {
     if (!liveEntries?.length) return undefined;
     const nowMs = Date.now();

@@ -36,6 +36,8 @@ import { readBranding } from './seed.ts';
 import { hasUntrustedProxyHeader, inNets } from './lib/nets.ts';
 import { houseTimeZone } from './modules/calendar/time.ts';
 import { isDemoMode, isMapDemo, withRequestDemoMode } from './demo/index.ts';
+import { familyLightCommand, familyLightStatus, isFamilyLightStatusQuestion, parseFamilyLightCommand } from './family-voice-lights.ts';
+import { familyVoiceContext } from './family-voice-context.ts';
 
 /**
  * EVERY module that can put a media id in its own tables, and its verdict on
@@ -226,6 +228,9 @@ async function handle(
   }
 }
 
+let familyVoiceBusy = false;
+let familyVoiceLast = 0;
+
 async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean): Promise<Response> {
   const path = url.pathname;
   const body = <T,>(options?: JsonBodyOptions): Promise<T> => readRequestBody<T>(req, options);
@@ -249,7 +254,7 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
   }
 
   if (path === '/api/session' && req.method === 'DELETE') {
-    const actor = resolveActor(db, req);
+  const actor = resolveActor(db, req);
     if (actor.kind === 'user') audit(db, actor, 'session.logout', actor.user.id, {});
     const response = json({ ok: true });
     for (const cookie of logout(db, req, secure)) response.headers.append('set-cookie', cookie);
@@ -264,6 +269,43 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
   }
   if ((path === '/api/panel' || path.startsWith('/api/panel/')) && hasUntrustedProxyHeader(req)) {
     throw notFound();
+  }
+
+  if (path === '/api/panel/assistant/turn' && req.method === 'POST') {
+    if (!inNets(ip, process.env.BURROW_WALL_NETS)) throw forbidden('assistant is available on the family network');
+    const input = await body<{ text?: unknown }>();
+    if (typeof input?.text !== 'string' || !input.text.trim() || input.text.length > 2000) throw badRequest('say a short request');
+    const bridge = process.env.FAMILY_VOICE_BRIDGE_URL;
+    const token = process.env.FAMILY_VOICE_BRIDGE_TOKEN;
+    if (!bridge || !token) return json({ error: 'Voice assistant is unavailable.' }, { status: 503 });
+    if (familyVoiceBusy || Date.now() - familyVoiceLast < 2000) return json({ error: 'Assistant is busy.' }, { status: 429 });
+    familyVoiceBusy = true; familyVoiceLast = Date.now();
+    try {
+      const lightCommand = parseFamilyLightCommand(input.text);
+      const calendarChange = /\b(?:add|create|schedule|change|edit|update|move|delete|remove|cancel|reschedule)\b/i.test(input.text) && /\b(?:calendar|event|appointment|meeting)\b/i.test(input.text);
+      let spokenAnswer: string | undefined;
+      let helpKind: 'light_target' | 'device_failure' | undefined;
+      if (calendarChange) spokenAnswer = 'Please ask a parent to update the shared Family Calendar. The change will appear here after it syncs.';
+      else if (lightCommand) {
+        const result = await familyLightCommand(lightCommand);
+        audit(db, { kind: 'anon', scopes: [] }, 'family.voice.light', result.target ?? null, { desired: lightCommand.state, outcome: result.outcome });
+        spokenAnswer = result.answer;
+        if (result.outcome === 'not_unique') helpKind = 'light_target';
+        else if (['unavailable', 'error', 'unconfirmed', 'not_allowed'].includes(result.outcome)) helpKind = 'device_failure';
+      } else if (isFamilyLightStatusQuestion(input.text)) {
+        spokenAnswer = await familyLightStatus(input.text);
+        if (spokenAnswer.startsWith('I cannot reach Home Assistant')) helpKind = 'device_failure';
+        else if (spokenAnswer.startsWith('I could not find a light') || spokenAnswer.startsWith('More than one light')) helpKind = 'light_target';
+      }
+      const context = spokenAnswer ? undefined : await familyVoiceContext(db, ip);
+      const result = await fetch(bridge, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ text: input.text, ...(spokenAnswer ? { spokenAnswer } : { context }), ...(helpKind ? { helpKind } : {}) }), signal: AbortSignal.timeout(80000) });
+      if (!result.ok) throw new Error('bridge unavailable');
+      const data = await result.json() as { answer?: unknown; audio?: unknown };
+      if (typeof data.answer !== 'string' || !data.answer || data.answer.length > 10000) throw new Error('invalid bridge reply');
+      const audio = typeof data.audio === 'string' && data.audio.length <= 2_700_000 && /^[A-Za-z0-9+/]*={0,2}$/.test(data.audio) ? data.audio : null;
+      return json({ answer: data.answer, audio });
+    } catch { return json({ error: 'Voice assistant is unavailable.' }, { status: 503 }); }
+    finally { familyVoiceBusy = false; }
   }
 
   const actor = resolveActor(db, req);

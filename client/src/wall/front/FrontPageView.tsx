@@ -1,5 +1,5 @@
 /**
- * The Daily Burrow as drawn (run ISA wall-kit F5; approved
+ * The Clark Chronicle as drawn (run ISA wall-kit F5; approved
  * mockup beats-3-daily-burrow.html): a plain function of what the front page
  * knows, with no clock and no timer of its own, so a test renders every state.
  * FrontPage.tsx holds the state and hands it in.
@@ -26,7 +26,7 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefOb
 import type { CalendarCountdown } from '../../api.ts';
 import type { WallPanel } from '../contract.ts';
 import { houseDay } from '../home/header.ts';
-import { taskRings, tasksPartLine } from '../home/tasks.ts';
+import { tasksPartLine } from '../home/tasks.ts';
 import { EventPeople } from '../people/EventPeople.tsx';
 import { PersonMark } from '../people/PersonMark.tsx';
 import { useWallPeople } from '../people/faces.tsx';
@@ -118,7 +118,6 @@ const H2_SIZES = [37, 35, 33, 31, 29, 27] as const;
 const WHO_SIZES = [30, 28, 26, 24] as const;
 const STOP_SIZES = [34, 32, 30, 28, 26] as const;
 const COUNT_NAME_SIZES = [28, 26, 24, 22] as const;
-const GIRL_SIZES = [32, 30, 28, 26, 24, 22] as const;
 
 /**
  * The day ahead keeps whole events only: when two-line titles leave the column too little room, the last events
@@ -229,25 +228,24 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
   const held = (weatherHeld && lost !== null ? 1 : 0) + (calendarHeld ? 1 : 0);
   const dish = dinnerOn(blocks?.grocery?.dinner, day);
   const countdown = comingCountdowns(blocks?.calendar?.countdowns, day)[0] ?? null;
-  const strokes = readNote(blocks?.owlery?.note)?.strokes ?? [];
+  const familyNote = blocks?.owlery?.note;
+  const strokes = familyNote?.expires_at && Date.parse(familyNote.expires_at) <= now.getTime() ? [] : readNote(familyNote)?.strokes ?? [];
   const board = blocks?.tasks;
-  const rings = board ? taskRings(board) : [];
+  const peopleWithChores = board?.lists ?? [];
   const headline = (
     <div className="wall-front-hl">
-      <span className="wall-front-headline">{lead ? leadHeadline(lead.shown.slide.year, now) : 'No Live Photos Today'}</span>
+      <span className="wall-front-headline">{lead ? (blocks?.pensieve?.source === 'google_album' ? 'Family Memories' : leadHeadline(lead.shown.slide.year, now)) : 'No Family Photos Yet'}</span>
       {lead ? <span className="wall-front-byline">from the family album</span> : null}
     </div>
   );
   const aheadRef = useRef<HTMLDivElement>(null);
-  const girlsRef = useRef<HTMLDivElement>(null);
-  useOneSize(girlsRef, rings.map((ring) => ring.name).join('|'));
   useWholeRows(aheadRef, ahead.rows.map((row) => `${row.id}:${row.title}`).join('|'));
 
-  const caption = lead ? leadCaption(lead.shown.slide, now) : null;
+  const caption = lead ? (blocks?.pensieve?.source === 'google_album' ? { who: null, when: 'From our family album' } : leadCaption(lead.shown.slide, now)) : null;
   const faces = lead ? captionPeople(lead.shown.slide, people) : [];
 
   return (
-    <div className="wall-front" data-front="layer" data-front-leaving={leaving ? 'true' : undefined} role="region" aria-label="The Daily Burrow">
+    <div className="wall-front" data-front="layer" data-front-leaving={leaving ? 'true' : undefined} role="region" aria-label="The Clark Chronicle">
       <div className="wall-front-paper">
         <div className="wall-front-head">
           {weatherHeld ? (
@@ -316,7 +314,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
                   <Held
                     head="The Calendar Has Not Called In"
                     lines={[
-                      lost ? 'The wall has lost the house, so the day’s events are not printed.' : `The family calendar has not reached the Burrow${lastHeard ? ` since ${lastHeard}` : ' today'}.`,
+                      lost ? 'The wall has lost the house, so the day’s events are not printed.' : `The family calendar has not reached the Clark Chronicle${lastHeard ? ` since ${lastHeard}` : ' today'}.`,
                       'Nothing older is printed in their place.',
                     ]}
                     when={lost ?? (lastHeard ? `Last heard from at ${lastHeard}` : null)}
@@ -371,16 +369,12 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
 
             <div className="wall-front-chores" data-front-item="chores">
               <div className="wall-front-kick">The chore report {board ? <em>{`${tasksPartLine(board)}, as of ${clock.time} ${clock.half}`}</em> : null}</div>
-              {rings.length ? (
-                <div className="wall-front-girls" data-count={rings.length} ref={girlsRef}>
-                  {rings.map((ring) => (
-                    <div key={ring.id} className="wall-front-girl" data-done={ring.finished ? 'true' : 'false'}>
-                      <span className="wall-ring" style={{ '--p': ring.finished ? 100 : ring.pct } as CSSProperties}>
-                        <PersonMark shape="ring" id={ring.id} initial={ring.initial} />
-                        {ring.finished ? <s className="wall-front-tick" aria-hidden="true" /> : null}
-                      </span>
-                      <Fitted as="b" className="wall-front-gname" sizes={GIRL_SIZES} text={ring.name} lines={1} />
-                      <span className="wall-front-gcount">{ring.words}</span>
+              {peopleWithChores.length ? (
+                <div className="wall-front-girls" data-count={peopleWithChores.length}>
+                  {peopleWithChores.map((person) => (
+                    <div key={person.id} className="wall-front-girl">
+                      <b className="wall-front-gname">{person.name}</b>
+                      <span className="wall-front-gcount">{person.items.length ? person.items.map((item) => item.name).join(' · ') : 'Nothing scheduled'}</span>
                     </div>
                   ))}
                 </div>
@@ -391,7 +385,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
 
         <div className="wall-front-foot">
           <span>{lead ? 'Touch the photograph to open the album at this picture' : 'The family album has no Live Photos for today'}</span>
-          <span className="wall-front-mid">The Daily Burrow · Page one</span>
+          <span className="wall-front-mid">The Clark Chronicle · Page one</span>
           <span>Touch anywhere else for the board</span>
         </div>
       </div>

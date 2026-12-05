@@ -60,6 +60,7 @@ export type SeedUser = {
   role: 'admin' | 'member' | 'guest';
   auth: 'password';
   glyph: string;
+  color?: string;
   birthday: string | null;
   blurb: string;
   sort: number;
@@ -102,6 +103,7 @@ export function readFamilyConfig(configPath = resolveFamilyConfigPath()): Family
         role: normalizeFamilyRole(m.role),
         auth: 'password' as const,
         glyph: typeof m.glyph === 'string' && m.glyph.trim() ? m.glyph : '🙂',
+        ...((typeof m.color === 'string' && /^#[0-9a-f]{6}$/i.test(m.color)) ? { color: m.color } : {}),
         birthday: m.birthday ?? null,
         blurb: typeof m.blurb === 'string' ? m.blurb : '',
         sort: typeof m.sort === 'number' ? m.sort : (idx + 1) * 10,

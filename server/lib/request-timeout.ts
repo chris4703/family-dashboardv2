@@ -13,6 +13,7 @@ export const PROBE_DEADLINE_MS = 10_000;
  */
 export function requestTimeoutSeconds(method: string, pathname: string, listener: 'burrow' | 'anki' = 'burrow'): number | null {
   if (listener === 'anki') return 75;
+  if (method === 'POST' && pathname === '/api/panel/assistant/turn') return 85;
   if (method === 'GET' && ['/api/m/scriptorium/anki/open', '/api/m/scriptorium/anki/status'].some(path => matchPath(path, pathname))) return 75;
   // Dinner awaits HA's bounded bootstrap and then its bounded service POST
   // (up to eight seconds each); keep the reply alive until acceptance/refusal.

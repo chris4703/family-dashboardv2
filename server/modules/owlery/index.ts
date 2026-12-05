@@ -1215,6 +1215,7 @@ export const owlery: BurrowModule = {
       name: 'owlery/004_note.sql',
       sql: readFileSync(join(import.meta.dir, '004_note.sql'), 'utf8'),
     },
+    { name: 'owlery/005_note_expiry.sql', sql: readFileSync(join(import.meta.dir, '005_note_expiry.sql'), 'utf8') },
   ],
 
   routes: [

@@ -391,7 +391,7 @@ function studyRowsOf(db: DB, table: string, columns: string[]): Map<string, Fiel
 
 /** The family's note board (owlery/note.json, run ISA wall-kit F6): every column is carried, and no column names a person. */
 const NOTE_CARRIED: Record<string, readonly string[]> = {
-  owlery_note_sheets: ['id', 'state', 'rev', 'started_at', 'updated_at', 'cleared_at', 'clear_op'],
+  owlery_note_sheets: ['id', 'state', 'rev', 'started_at', 'updated_at', 'cleared_at', 'clear_op', 'expires_at'],
   owlery_note_strokes: ['id', 'sheet', 'seq', 'stroke', 'drawn_at'],
 };
 
@@ -402,6 +402,7 @@ const NOTE_CARRIED: Record<string, readonly string[]> = {
  * databases does not prove the exporter carries it.
  */
 const CARRIED_COLUMNS: Record<string, readonly string[]> = {
+  family_typing_runs: ['id','user_id','day','seconds','correct','attempted','wpm','accuracy','created_at'],
   tasks_tasks: ['id','name','picture','parts','rule','anchor','mode','who','steps','habit','worth','turn_anchor','turn_offset','archived_at','created_at'],
   tasks_versions: ['seq','task_id','day','definition'],
   tasks_events: ['seq','task_id','version_seq','user_id','day','part','kind','step_id','done','note','by_person','actor','at'],
@@ -796,14 +797,14 @@ function taskRowsOf(db:DB,table:string,columns:string[]):Map<string,Fields> {
     }
     return row;
   });
-  return keyed(rows,row=>table==='tasks_tasks'||table==='tasks_koin_items'?String(row.id):table==='tasks_meta'?String(row.key):table==='tasks_people'||table==='tasks_koin_people'?String(row.user_id):table==='tasks_pardons'?JSON.stringify([row.task_id,row.user_id,row.day]):String(row.seq));
+  return keyed(rows,row=>table==='tasks_tasks'||table==='tasks_koin_items'||table==='family_typing_runs'?String(row.id):table==='tasks_meta'?String(row.key):table==='tasks_people'||table==='tasks_koin_people'?String(row.user_id):table==='tasks_pardons'?JSON.stringify([row.task_id,row.user_id,row.day]):String(row.seq));
 }
 
 /** Decks, notes, people, reviews and each person's schedules, compared by every column the export carries. */
 export function contentDifferences(a: DB, b: DB, sides: Sides = LIVE_AND_RESTORED): string[] {
   for (const db of [a, b]) {
     for (const table of new Set([...Object.keys(RESTORE_TIME_COLUMNS), ...Object.keys(NOT_COMPARED_COLUMNS), ...Object.keys(CARRIED_COLUMNS)])) {
-      if ((table in STUDY_CARRIED || table in NOTE_CARRIED || table in CALENDAR_WALL_CARRIED) && !hasTable(db, table)) continue;
+      if ((table === 'family_typing_runs' || table in STUDY_CARRIED || table in NOTE_CARRIED || table in CALENDAR_WALL_CARRIED) && !hasTable(db, table)) continue;
       comparedColumns(db, table);
     }
   }
@@ -818,6 +819,7 @@ export function contentDifferences(a: DB, b: DB, sides: Sides = LIVE_AND_RESTORE
     ...both('decks', decksOf, true),
     ...both('notes', notesOf, true),
     ...both('users', peopleOf, true),
+    ...(hasTable(a, 'family_typing_runs') && hasTable(b, 'family_typing_runs') ? both('family_typing_runs', (db, columns) => taskRowsOf(db, 'family_typing_runs', columns)) : []),
     ...placedReviewDifferences(reviewsA.placed, reviewsB.placed, sides),
     ...cardlessDifferences(reviewsA.cardless, reviewsB.cardless, sides),
     ...both('verse_state', verseStatesOf),

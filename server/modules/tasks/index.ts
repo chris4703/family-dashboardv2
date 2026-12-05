@@ -8,6 +8,7 @@ import { namePeople } from '../../lib/guests.ts';
 import { badRequest, forbidden, HttpError, json, notFound, matchPath } from '../../lib/http.ts';
 import { isProvidedHabit } from '../../daily-habits.ts';
 import { now, sha256 } from '../../lib/ids.ts';
+import { readFamilyConfig } from '../../seed.ts';
 import { dayOf, shiftDay } from '../calendar/time.ts';
 import { validTaskDay } from './rules.ts';
 import { assigned, currentPart, definitionOn, occurrenceDefinition, occurrenceVersion, dueFor, editedTask, eventsFor, family, folded, listFor, objectBody, person, saveTask, streakFor, taskById, taskParts, tasksIn, todayKey, type Part } from './model.ts';
@@ -335,7 +336,7 @@ const routes: BurrowModule['routes'] = [
     } },
 ];
 // Each list carries her Burrow Koin for the home board (koin-wall.ts): her balance and her newest row only when it is an earn.
-function board(db: DB, at = Date.now()) { const day = dayOf(at); return { day, current_part: currentPart(at), lists: namePeople(db, family(db), null).filter(p => p.role === 'member').map(({ id, name, glyph }) => ({ id, name, glyph, items: listFor(db, id, day, at, true), koin: koinBoardOf(db, id) })) }; }
+function board(db: DB, at = Date.now()) { const day = dayOf(at); const colors = new Map(readFamilyConfig().members.filter(m => m.color).map(m => [m.name, m.color])); return { day, current_part: currentPart(at), lists: namePeople(db, family(db), null).filter(p => p.role === 'member').map(({ id, name, glyph }) => ({ id, name, glyph, color: colors.get(name), items: listFor(db, id, day, at, true), koin: koinBoardOf(db, id) })) }; }
 async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
   if (ctx.method === 'GET' && ctx.subPath === '/today')
     return json(board(ctx.db));

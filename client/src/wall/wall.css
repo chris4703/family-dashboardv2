@@ -422,3 +422,9 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 }
 @keyframes wall-turn { to { transform: rotate(360deg); } }
 @keyframes wall-shine { 50% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--line) 12%, transparent); } }
+
+/* Today's assignments in the existing task card. */
+.wall-chores-list { display: flex; flex-direction: column; gap: 0; margin-top: 20px; min-height: 0; overflow-y: auto; }
+.wall-chores-person { padding: 15px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 5px; }
+.wall-chores-person b { font: 700 30px/1.1 var(--display); color: var(--ink); }
+.wall-chores-person span { font: 400 24px/1.25 var(--body); color: var(--ink-2); overflow-wrap: anywhere; }

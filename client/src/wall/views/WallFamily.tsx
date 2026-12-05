@@ -13,6 +13,7 @@ import { formatStudiedToday, type PanelProgress } from '../../api.ts';
 import { PersonMark } from '../people/PersonMark.tsx';
 import { TasksWall } from '../../screens/TasksWall.tsx';
 import { TellyPanelSection } from '../../screens/Panel.tsx';
+import { FamilyTyping } from '../typing/FamilyTyping.tsx';
 import { zoneWallScreen, type ZoneWallScreen } from '../../zone-mode.ts';
 import type { WallPanel } from '../contract.ts';
 import { WallFit } from './WallFit.tsx';
@@ -21,7 +22,8 @@ import type { WallAutoView } from './auto-view.ts';
 
 export const FAMILY_PAGES: readonly WallPage[] = [
   { id: 'tasks', label: 'Tasks' },
-  { id: 'more', label: 'Verses · typing · TV' },
+  { id: 'typing', label: 'Typing' },
+  { id: 'more', label: 'TV' },
 ];
 
 /**
@@ -112,18 +114,13 @@ export function WallFamily({
         ) : <p className="wall-pane-empty">No task lists are on the wall today.</p>}
       </div>
       <div className="wall-view-body wall-family-more" hidden={shown !== 'more'}>
-        <WallFit className="wall-family-verses" label="The Remembrall">
-          <WallRemembrall people={blocks.scriptorium?.people ?? []} />
-        </WallFit>
         <div className="wall-family-side">
-          <WallFit className="wall-family-typing" label="Typing">
-            <p className="wall-pane-empty">No typing runs this week.</p>
-          </WallFit>
           <WallFit className="wall-family-telly" label="The Telly">
             {blocks.telly ? <TellyPanelSection block={blocks.telly} /> : <p className="wall-pane-empty">The Telly is not on the wall.</p>}
           </WallFit>
         </div>
       </div>
+      {shown === 'typing' && <div className="wall-view-body"><FamilyTyping /></div>}
     </div>
   );
 }

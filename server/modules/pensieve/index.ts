@@ -37,6 +37,7 @@ import {
   wallDayView, wallImageIds, widgetView, yearView,
 } from './view.ts';
 import { demoFacePath, demoImageResponse, demoPhotoPath, isPensieveDemo } from '../../demo/index.ts';
+import { googleAlbumConfigured, googleAlbumImage, googleAlbumPanel, startGoogleAlbum } from './google-album.ts';
 
 /**
  * Pensieve is for the family (C2). The router already refuses a guest, who
@@ -67,6 +68,8 @@ const now = () => Date.now();
  */
 async function wallPhotosApi({ db, req, ip, method, subPath }: PanelApiCtx): Promise<Response | null> {
   if (method !== 'GET') return null;
+  const google = /^\/google\/([a-f0-9]{32})$/.exec(subPath);
+  if (google && googleAlbumConfigured()) return googleAlbumImage(google[1]!, ip);
   const demo = isPensieveDemo(db);
   const wide = demo || inNets(ip, process.env.BURROW_WALL_NETS);
   if (subPath === '/memories') return wide ? json(memoriesView(db, now())) : null;
@@ -114,8 +117,8 @@ function restorePensieve(db: DB, files: readonly ExportFile[], people: RestorePe
 
 export const pensieve: BurrowModule = {
   id: 'pensieve',
-  title: 'Pensieve',
-  nav: { label: 'Pensieve', glyph: '🌀', href: '/pensieve', order: 77 },
+  title: 'Family Photos',
+  nav: { label: 'Family Photos', glyph: '🌀', href: '/pensieve', order: 77 },
   migrations: [
     { name: 'pensieve/001_schema.sql', sql: readFileSync(join(import.meta.dir, 'schema.sql'), 'utf8') },
     ...laneList(faces, faces.MIGRATIONS),
@@ -204,7 +207,7 @@ export const pensieve: BurrowModule = {
     ...laneList(front, front.ROUTES),
   ],
   widget: ctx => widgetView(ctx.db, ctx.today.getTime(), ctx.userId),
-  panel: ctx => withLaneFields(panelView(ctx.db, ctx.today.getTime()), [
+  panel: ctx => withLaneFields(googleAlbumConfigured() ? googleAlbumPanel() : panelView(ctx.db, ctx.today.getTime()), [
     ['people', faces, () => faces.panelPeople(ctx)],
     ['front', front, () => front.panelFront(ctx)],
   ]),
@@ -215,5 +218,5 @@ export const pensieve: BurrowModule = {
   ]),
   exportContent: exportPensieve,
   restore: restorePensieve,
-  start: startPensieve,
+  start: db => { startPensieve(db); startGoogleAlbum(); },
 };

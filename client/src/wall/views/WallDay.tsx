@@ -1,7 +1,7 @@
 /**
  * THE DAY (ISC-29, ISC-33): today's calendar with its who-is-home line, the
  * Pensieve's photos, Today's Bread, and the house list: groceries, the post,
- * copywork and the Christmas stickers. Each is the Burrow's existing wall
+ * copywork and the Christmas stickers. Each is the Clark Chronicle's existing wall
  * section, hosted in a pane that fits it to the screen (ISC-2). The wall's
  * calendar block holds today only, so today is what shows (ISA decision
  * 2026-11-21 15:30; the coming days are pass 2).
@@ -263,10 +263,10 @@ export function WallDay({ panel, onMemories }: { panel: WallPanel; onMemories?: 
           : <p className="wall-pane-empty">The calendar is not on the wall today.</p>}
       </WallFit>
       <div className="wall-day-middle">
-        <WallFit className="wall-day-photos" label="The Pensieve">
+        <WallFit className="wall-day-photos" label="Family photos">
           {blocks.pensieve ? <PensieveWallSection block={blocks.pensieve} index={turn} now={now} onOpen={onMemories} />
             // A block for today with no photos says so in its own words; a block the wall does not hold (withheld, not read yet) is not that.
-            : <p className="wall-pane-empty">The Pensieve is not on the wall today.</p>}
+            : <p className="wall-pane-empty">Family photos are not available right now.</p>}
         </WallFit>
         <WallFit className="wall-day-bread" label="Today's Bread">
           {blocks.devotions ? <BreadPanelSection bread={blocks.devotions} />

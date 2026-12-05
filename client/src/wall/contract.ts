@@ -27,8 +27,8 @@ export type WallPanel = Awaited<ReturnType<typeof api.panel>>;
 /** The dock, left to right (ISC-28). pat is her button, not a view. */
 export const WALL_DOCK = [
   { id: 'day', label: 'THE DAY', sub: 'calendar · photos' },
-  { id: 'family', label: 'FAMILY', sub: 'tasks · verses' },
-  { id: 'pat', label: 'PAT', sub: 'say "Hey Pat" or tap' },
+  { id: 'family', label: 'FAMILY', sub: 'chores · typing' },
+  { id: 'pat', label: 'JEEVES', sub: 'tap to talk' },
   { id: 'house', label: 'THE HOUSE', sub: 'the Map · lights · spells' },
 ] as const;
 
@@ -108,7 +108,7 @@ export interface WallAutoViewArgs {
 }
 
 /**
- * The Daily Burrow's one mount (run ISA wall-kit F5, lane F).
+ * The Clark Chronicle's one mount (run ISA wall-kit F5, lane F).
  * A layer over the home board, never a view: the reload rule reloads only on
  * home (reload-rule.ts), so a build reaches the wall while the front page is
  * up (ISC-111). The shell draws it only on home with the memories viewer

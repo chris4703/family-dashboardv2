@@ -2,6 +2,8 @@ import { HttpError } from './lib/http.ts';
 import { musicIdType } from './lib/music-identity.ts';
 import { isTimerIntent, type TimerIntent } from './modules/map/timer-start.ts';
 
+const WEATHER_FORECAST_PATH = '/api/services/weather/get_forecasts?return_response';
+
 export const HA_ENTITY_COOLDOWN_MS = 1_500;
 export const HA_MOMENTARY_COOLDOWN_MS = 250;
 export const HA_ACTOR_LIMIT = 12;
@@ -284,6 +286,8 @@ export class HomeAssistantClient {
   private readonly registryRequests = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }>();
   private musicPairing: { expires: number; pairs: Map<string, string> } | undefined;
   private pairingRead: Promise<Map<string, string>> | undefined;
+  private familyRooms: { expires: number; rooms: Map<string, string> } | undefined;
+  private familyRoomsRead: Promise<Map<string, string>> | undefined;
 
   constructor(baseUrl: string, token: string, options: HAClientOptions = {}) {
     const parsed = new URL(baseUrl);
@@ -328,6 +332,7 @@ export class HomeAssistantClient {
     this.syncHealthy = false;
     this.pushReady = false;
     this.musicPairing = undefined;
+    this.familyRooms = undefined;
     for (const pending of this.registryRequests.values()) { clearTimeout(pending.timer); pending.reject(new Error('House registry socket stopped.')); }
     this.registryRequests.clear();
     if (
@@ -468,6 +473,27 @@ export class HomeAssistantClient {
     } catch { return { ok: true }; }
   }
 
+  /** The shared family assistant may change only an explicitly named light. */
+  async familyLightPower(entityId: string, desired: 'on' | 'off'): Promise<HACommandResult> {
+    if (process.env.BURROW_FAMILY_LIGHT_CONTROL !== '1' || !/^light\.[a-z0-9_]+$/.test(entityId)
+      || !['on', 'off'].includes(desired) || !this.getSync().fresh || !this.cache.has(entityId)) {
+      return { ok: false, reason: 'not_allowed', message: 'That command is not available.' };
+    }
+    const current = this.cache.get(entityId)!;
+    if (!['on', 'off'].includes(current.state)) return { ok: false, reason: 'not_allowed', message: 'That command is not available.' };
+    if (current.state === desired) return { ok: true, state: current };
+    const refused = this.reserveCommands('family-voice', [entityId]);
+    if (refused) return refused;
+    const response = await this.request(`/api/services/light/turn_${desired}`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ entity_id: entityId }), signal: AbortSignal.timeout(8_000),
+    }, true);
+    if (!response.ok) throw new Error('Home Assistant did not accept the light request');
+    const state = await this.readEntityState(entityId);
+    if (state) this.cacheState(state);
+    return state ? { ok: true, state } : { ok: true };
+  }
+
   /** Shared ledger: one deliberate multi-step music operation consumes one actor slot. */
   /**
    * Run one house script with a small set of text variables (Zone Mode's cue lane).
@@ -592,7 +618,36 @@ export class HomeAssistantClient {
     try { return await this.pairingRead; } finally { this.pairingRead = undefined; }
   }
 
-  private async registryRequest(type: 'config/entity_registry/list_for_display' | 'config/device_registry/list'): Promise<unknown> {
+  /** Resolve room names only for light entities; no other devices leave this method. */
+  async familyLightRooms(): Promise<Map<string, string>> {
+    if (this.familyRooms && this.familyRooms.expires > this.now()) return new Map(this.familyRooms.rooms);
+    if (this.familyRoomsRead) return this.familyRoomsRead;
+    const lifecycle = this.lifecycle;
+    this.familyRoomsRead = (async () => {
+      const [areas, entities, devices] = await Promise.all([
+        this.registryRequest('config/area_registry/list'),
+        this.registryRequest('config/entity_registry/list'),
+        this.registryRequest('config/device_registry/list'),
+      ]);
+      if (this.stopped || this.lifecycle !== lifecycle || !Array.isArray(areas) || !Array.isArray(entities) || !Array.isArray(devices)) throw new Error('House registry unavailable');
+      const names = new Map<string, string>();
+      for (const area of areas) if (typeof area?.area_id === 'string' && typeof area?.name === 'string') names.set(area.area_id, area.name.slice(0, 80));
+      const deviceAreas = new Map<string, string>();
+      for (const device of devices) if (typeof device?.id === 'string' && typeof device?.area_id === 'string') deviceAreas.set(device.id, device.area_id);
+      const rooms = new Map<string, string>();
+      for (const entity of entities) {
+        if (typeof entity?.entity_id !== 'string' || !/^light\.[a-z0-9_]+$/.test(entity.entity_id)) continue;
+        const areaId = typeof entity.area_id === 'string' ? entity.area_id : deviceAreas.get(entity.device_id);
+        const name = areaId ? names.get(areaId) : undefined;
+        if (name) rooms.set(entity.entity_id, name);
+      }
+      this.familyRooms = { expires: this.now() + 300_000, rooms };
+      return new Map(rooms);
+    })();
+    try { return await this.familyRoomsRead; } finally { this.familyRoomsRead = undefined; }
+  }
+
+  private async registryRequest(type: 'config/entity_registry/list_for_display' | 'config/entity_registry/list' | 'config/area_registry/list' | 'config/device_registry/list'): Promise<unknown> {
     // Bootstrap may have returned just before the socket's subscription acknowledgement.
     for (let n = 0; n < 50 && this.activeSubscriptionId === undefined && !this.stopped; n++) await new Promise(resolve => setTimeout(resolve, 20));
     if (!this.socket || this.activeSubscriptionId === undefined || this.stopped) throw new Error('House registries need the connected house socket.');
@@ -652,7 +707,7 @@ export class HomeAssistantClient {
    */
   async weatherForecasts(entityId: string, signal?: AbortSignal): Promise<HAForecastDay[]> {
     if (!HA_WEATHER_ENTITY.test(entityId)) throw new Error('Invalid weather entity');
-    const response = await this.request('/api/services/weather/get_forecasts?return_response', {
+    const response = await this.request(WEATHER_FORECAST_PATH, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ entity_id: entityId, type: 'daily' }),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(5_000)]) : AbortSignal.timeout(5_000),
     });
@@ -742,7 +797,14 @@ export class HomeAssistantClient {
     return url;
   }
 
-  private async request(path: string, init: RequestInit): Promise<Response> {
+  private async request(path: string, init: RequestInit, familyLight = false): Promise<Response> {
+    // A household can connect for state and weather before enabling any controls.
+    // Forecasts are a read-only HA service despite using POST.
+    if (process.env.BURROW_HASS_READ_ONLY === '1' && (init.method ?? 'GET').toUpperCase() !== 'GET'
+      && !(path === WEATHER_FORECAST_PATH && init.method === 'POST')
+      && !(familyLight && /^\/api\/services\/light\/turn_(?:on|off)$/.test(path) && init.method === 'POST')) {
+      throw new Error('Home Assistant is connected read-only');
+    }
     const headers = new Headers(init.headers);
     headers.set('authorization', `Bearer ${this.token}`);
     return this.fetchFn(this.endpoint(path), {
@@ -911,6 +973,7 @@ export class HomeAssistantClient {
     if (this.socket !== socket) return;
     this.socket = undefined;
     this.musicPairing = undefined;
+    this.familyRooms = undefined;
     for (const pending of this.registryRequests.values()) { clearTimeout(pending.timer); pending.reject(new Error('House registry socket disconnected.')); }
     this.registryRequests.clear();
     this.pendingSubscriptionId = undefined;

@@ -35,6 +35,7 @@ import {
 } from '../../ha.ts';
 import { demoWeatherForecastDays, isMapDemo } from '../../demo/index.ts';
 import { houseTimeZone } from '../calendar/time.ts';
+import { openMeteoWeather } from './open-meteo.ts';
 
 export const READY: boolean = true;
 
@@ -193,7 +194,7 @@ export function weatherFrom(client: HomeAssistantClient | undefined, entity: str
  */
 export function panelWeather(_db: DB, client: HomeAssistantClient | undefined, at: Date): WeatherView | undefined {
   const entity = weatherEntity();
-  if (!client || !entity) return undefined;
+  if (!client || !entity) return openMeteoWeather(at);
   if (isMapDemo() && !process.env.BURROW_WEATHER_ENTITY?.trim()) {
     const entry = heldFor(client, entity);
     entry.days = demoWeatherForecastDays(at.getTime());

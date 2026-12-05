@@ -291,7 +291,7 @@ export function readCalendarList(body: unknown): CalendarChoice[] {
 // ── the live flow, which belongs to the operator ─────────────────────────────
 
 /** Wait on the loopback redirect for one authorization code, then stop listening. */
-async function waitForCode(port: number, state: string): Promise<string> {
+export async function waitForCode(port: number, state: string): Promise<string> {
   let resolve!: (code: string) => void;
   let reject!: (error: Error) => void;
   const code = new Promise<string>((res, rej) => {

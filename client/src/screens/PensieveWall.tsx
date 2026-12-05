@@ -59,8 +59,8 @@ export function PensieveWallPane({ block, index, now = new Date(), onOpen, loade
   const stale = staleLine(block.status, block.asOf, now);
   if (line) {
     return (
-      <section className="pv-panel" aria-label="The Pensieve">
-        <p className="pv-eyebrow">The Pensieve · on this day</p>
+      <section className="pv-panel" aria-label="Family photos">
+        <p className="pv-eyebrow">Family photos</p>
         <p className="pv-wall-line" data-pensieve-status={block.status}>{line}</p>
       </section>
     );
@@ -81,7 +81,7 @@ export function PensieveWallPane({ block, index, now = new Date(), onOpen, loade
     />
   ));
   return (
-    <section className="pv-panel" aria-label="The Pensieve">
+    <section className="pv-panel" aria-label="Family photos">
       <div className="pv-one-row">
         {onOpen ? (
           <button
@@ -89,7 +89,7 @@ export function PensieveWallPane({ block, index, now = new Date(), onOpen, loade
             className="pv-one pv-open"
             data-pensieve-open=""
             disabled={!ready}
-            aria-label={`On this day, ${current.year}, ${current.ago}. Open the day's photos.`}
+            aria-label={block.source === 'google_album' ? 'Open family photos' : `On this day, ${current.year}, ${current.ago}. Open the day's photos.`}
             onClick={() => onOpen(current.src)}
           >
             {photos}
@@ -97,7 +97,7 @@ export function PensieveWallPane({ block, index, now = new Date(), onOpen, loade
           </button>
         ) : <div className="pv-one">{photos}</div>}
         <div className="pv-capside" aria-live="off">
-          <p className="pv-eyebrow">The Pensieve · on this day</p>
+          <p className="pv-eyebrow">{block.source === 'google_album' ? 'Family photos' : 'Family photos · on this day'}</p>
           <div className="pv-yr">{current.year}</div>
           <div className="pv-k">{current.ago}</div>
           <div className="pv-t">{who || 'The Family'}</div>

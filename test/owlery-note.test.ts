@@ -89,7 +89,7 @@ const audits = (db: DB) => db.query<{ actor: string; action: string; target: str
 describe('the note board: its table and its name', () => {
   test('owlery/004_note.sql is the name the foundation held for lane E', () => {
     expect(Object.keys(RESERVED_MIGRATIONS)).toContain('owlery/004_note.sql');
-    expect(owlery.migrations.at(-1)!.name).toBe('owlery/004_note.sql');
+    expect(owlery.migrations.some((migration) => migration.name === 'owlery/004_note.sql')).toBe(true);
     const db = freshDb();
     const tables = db.query<{ name: string }, []>("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'owlery_note%' ORDER BY name").all();
     expect(tables.map((t) => t.name)).toEqual(['owlery_note_sheets', 'owlery_note_strokes']);
@@ -98,6 +98,30 @@ describe('the note board: its table and its name', () => {
       db.query<{ name: string }, [string]>('SELECT name FROM pragma_table_info(?)').all(table).map((c) => c.name));
     expect(columns.length).toBeGreaterThan(8);
     for (const column of columns) expect(column).not.toMatch(/user|by|person|author|who/);
+  });
+});
+
+describe('family note expiration', () => {
+  test('hides a note after five hours and starts a fresh sheet on the next drawing', () => {
+    const db = freshDb();
+    const at = new Date();
+    addStroke(db, line('expiry001'), at);
+    expect(noteView(db, new Date(at.getTime() + 5 * 3600000 - 1))?.ink.strokes).toHaveLength(1);
+    expect(noteView(db, new Date(at.getTime() + 5 * 3600000))?.ink.strokes).toHaveLength(0);
+    addStroke(db, line('expiry002'), new Date(at.getTime() + 5 * 3600000));
+    expect(noteView(db, new Date(at.getTime() + 5 * 3600000))?.ink.strokes.map((stroke) => stroke.id)).toEqual(['expiry002']);
+    db.close();
+  });
+  test('the wall can choose a duration and other networks cannot change it', async () => {
+    process.env.BURROW_WALL_NETS = NETS;
+    const app = freshApp();
+    expect((await wall(app, HOUSE, `${WALL}/strokes`, line('expiry003'))).status).toBe(200);
+    expect((await wall(app, STUDIO, `${WALL}/expiry`, { minutes: null })).status).toBe(403);
+    const answer = await wall(app, HOUSE, `${WALL}/expiry`, { minutes: null });
+    expect(answer.status).toBe(200);
+    expect((await answer.json()).note.expires_at).toBeNull();
+    expect((await wall(app, HOUSE, `${WALL}/expiry`, { minutes: 0 })).status).toBe(400);
+    app.db.close();
   });
 });
 

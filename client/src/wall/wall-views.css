@@ -167,12 +167,12 @@
 .wall-family-tasks { display: flex; flex-direction: column; }
 .wall-family-more {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 28px;
 }
 .wall-family-side {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 28px;
   min-height: 0;
   min-width: 0;

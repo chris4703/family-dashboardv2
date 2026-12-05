@@ -56,7 +56,7 @@ describe('the board on the stage: its controls, its words, and nothing drawn ove
   test('an empty board says so and invites a line; Undo and Clear say there is nothing to take', () => {
     const page = html([]);
     expect(page).toContain('A clean sheet.');
-    expect(page).toContain('Write with a finger. It stays until someone clears it.');
+    expect(page).toContain('Write with a finger. Notes stay for 5 hours by default.');
     expect(page).toMatch(/data-note-undo="" disabled=""[^]*?nothing to undo/);
     expect(page).toMatch(/data-note-clear="" disabled=""[^]*?nothing to clear/);
   });

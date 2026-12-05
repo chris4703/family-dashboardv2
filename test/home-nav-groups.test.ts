@@ -82,8 +82,8 @@ describe('ISC-18 the desk sidebar, grouped', () => {
 
 describe('ISC-19 the phone bar: five slots, short words, the same for everyone', () => {
   test('Today, Anki, Tasks, Letters and More', () => {
-    expect([...MOBILE_PINNED_HREFS]).toEqual(['/', '/remembrall', '/tasks', '/owlery']);
-    expect(MOBILE_PINNED_HREFS.map((href) => BAR_LABELS[href])).toEqual(['Today', 'Anki', 'Tasks', 'Letters']);
+    expect([...MOBILE_PINNED_HREFS]).toEqual(['/', '/calendar', '/tasks', '/owlery']);
+    expect(MOBILE_PINNED_HREFS.map((href) => BAR_LABELS[href])).toEqual(['Today', 'Dates', 'Tasks', 'Letters']);
     const html = renderToStaticMarkup(createElement(MobileNavigation, {
       nav: MEMBER_NAV, path: '/', open: false, onOpenChange: () => undefined, onNavigate: () => undefined,
     }));

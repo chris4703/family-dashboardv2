@@ -29,11 +29,12 @@ export type MemoryYear = { year: number; ago: string; photos: number; items: Mem
 export type MemorySet = { source: 'day' | 'slides'; date: string | null; years: MemoryYear[] };
 
 const WALL_PHOTO = /^\/api\/panel\/m\/pensieve\/asset\/([0-9a-f-]{36})\/(?:preview|thumb)$/i;
+const GOOGLE_PHOTO = /^\/api\/panel\/m\/pensieve\/google\/([0-9a-f]{32})$/i;
 
 /** The photo's id from one of the wall's own photo addresses, or null for any other address. */
 export function photoId(src: string | null | undefined): string | null {
   const safe = pensieveSrc(src);
-  const match = safe ? WALL_PHOTO.exec(safe) : null;
+  const match = safe ? WALL_PHOTO.exec(safe) ?? GOOGLE_PHOTO.exec(safe) : null;
   return match ? match[1]!.toLowerCase() : null;
 }
 

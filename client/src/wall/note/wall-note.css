@@ -394,3 +394,4 @@
   font-weight: 600;
 }
 .wall-note-slip-foot .wall-note-mark { width: 26px; height: 26px; stroke: var(--accent-ink); stroke-width: 4; }
+.wall-note-tools{overflow-y:auto}.wall-note-expiry{display:flex;flex-direction:column;gap:8px;font:700 20px var(--body);color:var(--ink)}.wall-note-expiry select,.wall-note-expiry input,.wall-note-expiry button{min-height:56px;font:inherit;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:8px;padding:8px}.wall-note-expiry small{font:400 17px var(--body)}

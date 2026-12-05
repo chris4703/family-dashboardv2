@@ -1,0 +1,34 @@
+services:
+  family-dashboard:
+    build: .
+    container_name: family-dashboardv2-preview
+    ports:
+      - "7781:7780"
+      - "7782:7782"
+    volumes:
+      - ./var/family-migration:/app/var
+    environment:
+      BURROW_TLS_PORT: "7782"
+      BURROW_TLS_CERT: /app/var/tls/server.crt
+      BURROW_TLS_KEY: /app/var/tls/server.key
+      BURROW_TLS_CA_DOWNLOAD: /app/var/tls/family-dashboard-ca.cer
+      BURROW_HASS_READ_ONLY: "1"
+      BURROW_FAMILY_LIGHT_CONTROL: "1"
+      BURROW_HASS_URL: http://host.docker.internal:18774
+      BURROW_TZ: America/Phoenix
+      BURROW_HOUSE_NAME: The Clark Chronicle
+      BURROW_DAILY_TITLE: The Clark Chronicle
+      BURROW_DEMO_MODE: "off"
+      BURROW_WALL_NETS: 127.0.0.1,::1,private
+      BURROW_WEATHER_LAT: "35.1983"
+      BURROW_WEATHER_LON: "-111.6513"
+    env_file:
+      - path: ./var/family-migration/google-calendar.env
+        required: false
+      - path: ./var/family-migration/home-assistant.env
+        required: false
+      - path: ./var/family-migration/voice-bridge.env
+        required: false
+      - path: ./var/family-migration/google-photos.env
+        required: false
+    restart: unless-stopped

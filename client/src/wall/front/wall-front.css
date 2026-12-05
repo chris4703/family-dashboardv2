@@ -191,3 +191,7 @@
 /* the foot: a quiet hint, not a button */
 .wall-front-foot { flex: none; height: 40px; margin-top: 8px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; font-size: 22px; font-style: italic; color: var(--news-ink-2); white-space: nowrap; border-top: 1.5px solid var(--news-rule); padding-top: 6px; }
 .wall-front-mid { font-style: normal; letter-spacing: .24em; text-transform: uppercase; font-size: 20px; }
+.wall-front-chores .wall-front-girls { gap: 12px; }
+.wall-front-chores .wall-front-girl { align-items: flex-start; text-align: left; }
+.wall-front-chores .wall-front-gname { font-size: 25px; }
+.wall-front-chores .wall-front-gcount { white-space: normal; overflow-wrap: anywhere; }

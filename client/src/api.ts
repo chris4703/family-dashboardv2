@@ -1414,7 +1414,7 @@ export type TellyHistoryRow = {
   started_at: string;
   start_label: string;
   playing_minutes: number;
-  /** Why 'Plex says 90 and the Burrow says 60' is answerable. */
+  /** Why 'Plex says 90 and the Clark Chronicle says 60' is answerable. */
   segments: TellySegment[];
 };
 export type TellyHistory = {
@@ -1526,7 +1526,7 @@ export type TasksToday = { day: string; current_part: TaskPart; user_id: string;
  */
 export type TasksKoinBoard = { balance: number; waiting: number; newest: { seq: number; kind: 'earn'; amount: number } | null };
 /** `koin` is lane G's: absent until it ships, null for someone who does not earn. */
-export type TasksBoard = { day: string; current_part: TaskPart; lists: { id: string; name: string; glyph: string; items: (Omit<TaskItem, 'streak'> & { flame: boolean })[]; koin?: TasksKoinBoard | null }[] };
+export type TasksBoard = { day: string; current_part: TaskPart; lists: { id: string; name: string; glyph: string; color?: string; items: (Omit<TaskItem, 'streak'> & { flame: boolean })[]; koin?: TasksKoinBoard | null }[] };
 export type TaskInput = { name: string; picture?: string; parts?: number; rule?: TaskRule | string; who?: string[]; mode?: 'each' | 'turns'; steps?: (string | { id: string; name: string })[]; habit?: boolean; worth?: number | null; start_person?: string };
 export type TaskMark = { task_id: string; user_id?: string; part?: TaskPart; day?: string; done: boolean };
 export type TaskPardon = { task_id: string; user_id: string; day: string };
@@ -1916,7 +1916,7 @@ export type OwleryPanelBlock = {
   note?: OwleryNote | null;
 };
 /** The family's one shared note on the wall (F6, ISC-52 to ISC-56): its strokes and when it last changed. */
-export type OwleryNote = { ink: LetterInk; updated_at: string };
+export type OwleryNote = { ink: LetterInk; updated_at: string; expires_at?: string | null };
 
 export type QueueCard = {
   card_id: string;
@@ -2080,7 +2080,7 @@ export type StuckCard = {
 };
 
 /**
- * PENSIEVE — the family's photos, read through the Burrow from the house photo
+ * PENSIEVE — the family's photos, read through the Clark Chronicle from the house photo
  * server (run ISA burrow-pensieve, § API contract). Every URL in these payloads
  * is a Burrow route; the client never learns the photo server's address or key.
  */
@@ -2140,11 +2140,12 @@ export type PensieveSlide = { year: number; ago: string; people: string[]; place
  */
 export type WallPerson = { id: string; name: string; names: string[]; face: string | null };
 /**
- * The Daily Burrow's settings (F5, ISC-49, ISC-113, ISC-154): the night hours as HH:MM in the house's zone,
+ * The Clark Chronicle's settings (F5, ISC-49, ISC-113, ISC-154): the night hours as HH:MM in the house's zone,
  * and which of today's slides move, each with its wall-only motion route.
  */
 export type PensieveFront = { rest: { from: string; to: string }; live: { src: string; motion: string; slide?: PensieveSlide }[] };
 export type PensievePanelBlock = {
+  source?: 'google_album';
   status: PensieveStatus;
   asOf: string | null;
   slides: PensieveSlide[];

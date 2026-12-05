@@ -505,6 +505,8 @@ describe('F3 · the wall\'s rules (ISC-14, ISC-15, ISC-16, ISC-19, ISC-33, ISC-3
   test('close returns: the view beneath stays mounted, inert and unpainted, so closing shows it as it was', () => {
     const shell = source('client/src/wall/WallPage.tsx');
     expect(count(shell, 'under={memories !== null}')).toBe(2);
+    expect(shell).toContain('under={memories !== null || voiceOpen}');
+    expect(shell).toContain('<FamilyDashboard panel={panel}');
     expect(shell).toContain('{memories && <WallMemories opened={memories.opened} slides={memories.slides} onClose={closeMemories} />}');
     // The viewer is a sibling of the view, never in its place: the view is still rendered while it is open.
     expect(shell.indexOf('<WallViewHost')).toBeLessThan(shell.indexOf('{memories && <WallMemories'));

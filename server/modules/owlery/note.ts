@@ -51,7 +51,7 @@ export type NoteWidth = (typeof NOTE_WIDTHS)[number];
 /** One line of the note as the wall draws it: Owlery ink with its pen and its id. */
 export type NoteStroke = { id: string; p: [number, number][]; c: NoteInk; w: NoteWidth };
 /** The note as the wall reads it: the Owlery ink type, plus its revision. */
-export type NoteView = { ink: { strokes: NoteStroke[] }; updated_at: string; rev: number };
+export type NoteView = { ink: { strokes: NoteStroke[] }; updated_at: string; rev: number; expires_at?: string | null };
 /** The last cleared note, while a parent may still bring it back. */
 export type ClearedView = { sheet: string; cleared_at: string; until: string; ink: { strokes: NoteStroke[] } };
 
@@ -103,6 +103,7 @@ type SheetRow = {
   updated_at: string;
   cleared_at: string | null;
   clear_op: string | null;
+  expires_at: string | null;
 };
 type StrokeRow = { id: string; sheet: string; seq: number; stroke: string; drawn_at: string };
 
@@ -194,7 +195,7 @@ const DEMO_NOTE_STROKES: NoteStroke[] = [
 ];
 
 /** The note the wall shows, or null when no note was ever begun. A clean sheet is a note with no lines. */
-export function noteView(db: DB): NoteView | null {
+export function noteView(db: DB, at = new Date()): NoteView | null {
   const sheet = sheetIn(db, 'current');
   if (!sheet) {
     if (isDemoMode()) {
@@ -205,7 +206,8 @@ export function noteView(db: DB): NoteView | null {
     }
     return null;
   }
-  return { ink: { strokes: strokesOf(db, sheet.id) }, updated_at: sheet.updated_at, rev: sheet.rev };
+  const expired = sheet.expires_at !== null && Date.parse(sheet.expires_at) <= at.getTime();
+  return { ink: { strokes: expired ? [] : strokesOf(db, sheet.id) }, updated_at: sheet.updated_at, rev: sheet.rev, expires_at: sheet.expires_at };
 }
 
 /** The last cleared note, while a parent may still bring it back (a day after it was cleared). */
@@ -228,6 +230,11 @@ export function addStroke(db: DB, raw: unknown, at: Date): { added: boolean; id:
     if (seen.strokes.has(id) || db.query('SELECT 1 FROM owlery_note_strokes WHERE id = ?').get(id)) return { added: false, id };
     const iso = at.toISOString();
     const sheet = sheetIn(db, 'current') ?? newCurrent(db, iso);
+    if (sheet.expires_at && Date.parse(sheet.expires_at) <= at.getTime()) {
+      db.query('DELETE FROM owlery_note_strokes WHERE sheet = ?').run(sheet.id);
+    }
+    const empty = !db.query('SELECT 1 FROM owlery_note_strokes WHERE sheet = ?').get(sheet.id);
+    if (empty) db.query('UPDATE owlery_note_sheets SET expires_at = ? WHERE id = ?').run(new Date(at.getTime() + 5 * 60 * 60 * 1000).toISOString(), sheet.id);
     const held = db
       .query<{ n: number; bytes: number }, [string]>(
         'SELECT COUNT(*) AS n, COALESCE(SUM(length(CAST(stroke AS BLOB))), 0) AS bytes FROM owlery_note_strokes WHERE sheet = ?',
@@ -297,8 +304,9 @@ function bringBack(db: DB, cleared: SheetRow, swapOp: string, iso: string): void
       deleteSheet(db, current.id);
     }
   }
-  db.query("UPDATE owlery_note_sheets SET state = 'current', cleared_at = NULL, clear_op = NULL, rev = ?, updated_at = ? WHERE id = ?")
-    .run(rev + 1, iso, cleared.id);
+  const expires = cleared.expires_at && Date.parse(cleared.expires_at) <= Date.parse(iso) ? new Date(Date.parse(iso) + 5 * 60 * 60 * 1000).toISOString() : cleared.expires_at;
+  db.query("UPDATE owlery_note_sheets SET state = 'current', cleared_at = NULL, clear_op = NULL, rev = ?, updated_at = ?, expires_at = ? WHERE id = ?")
+    .run(rev + 1, iso, expires, cleared.id);
 }
 
 /**
@@ -349,6 +357,20 @@ export async function notePanelApi(ctx: PanelApiCtx): Promise<Response | null> {
   const { db, subPath, method } = ctx;
   if (subPath === '/note' && method === 'GET') return json({ note: noteView(db) });
   if (method !== 'POST') return null;
+  if (subPath === '/note/expiry') {
+    fromTheWall(ctx.ip);
+    const body = await ctx.body<{ minutes?: unknown }>();
+    const minutes = body?.minutes;
+    if (minutes !== null && (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 1 || minutes > 10080)) throw badRequest('duration must be between 1 minute and 7 days, or null');
+    const sheet = sheetIn(db, 'current');
+    if (!sheet || !noteView(db)?.ink.strokes.length) throw badRequest('draw a note before choosing its duration');
+    const now = new Date();
+    const expires = minutes === null ? null : new Date(now.getTime() + (minutes as number) * 60_000).toISOString();
+    db.query('UPDATE owlery_note_sheets SET expires_at = ? WHERE id = ?').run(expires, sheet.id);
+    touch(db, sheet.id, now.toISOString());
+    audit(db, WALL, 'owlery.note.expiry', sheet.id, {});
+    return json({ note: noteView(db) });
+  }
   if (subPath === '/note/strokes') {
     fromTheWall(ctx.ip);
     const saved = addStroke(db, await ctx.body<unknown>(), new Date());
@@ -443,13 +465,13 @@ export function restoreNote(db: DB, files: readonly ExportFile[]): void {
   for (const [i, value] of parsed.sheets.entries()) {
     const where = `${NOTE_FILE} sheet ${i}`;
     const keys = ['id', 'state', 'rev', 'started_at', 'updated_at', 'cleared_at', 'clear_op', 'strokes'];
-    if (!isRecord(value) || !exactKeys(value, keys)) throw new Error(`${where} must contain exactly ${keys.join(', ')}`);
+    if (!isRecord(value) || !(exactKeys(value, keys) || exactKeys(value, [...keys, 'expires_at']))) throw new Error(`${where} has unexpected fields`);
     const sheet = value;
     if (
       typeof sheet.id !== 'string' || !sheet.id ||
       (sheet.state !== 'current' && sheet.state !== 'cleared') ||
       !Number.isInteger(sheet.rev) || (sheet.rev as number) < 1 ||
-      !iso(sheet.started_at) || !iso(sheet.updated_at) || !isoOrNull(sheet.cleared_at) ||
+      !iso(sheet.started_at) || !iso(sheet.updated_at) || !isoOrNull(sheet.cleared_at) || !isoOrNull(sheet.expires_at ?? null) ||
       !(sheet.clear_op === null || (typeof sheet.clear_op === 'string' && OP_ID.test(sheet.clear_op))) ||
       (sheet.state === 'current') !== (sheet.cleared_at === null) ||
       (sheet.cleared_at === null) !== (sheet.clear_op === null) ||
@@ -459,9 +481,9 @@ export function restoreNote(db: DB, files: readonly ExportFile[]): void {
     }
     if (++seen[sheet.state] > 1) throw new Error(`${NOTE_FILE} holds more than one ${sheet.state} sheet`);
     db.query(
-      `INSERT INTO owlery_note_sheets (id, state, rev, started_at, updated_at, cleared_at, clear_op)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    ).run(sheet.id, sheet.state, sheet.rev as number, sheet.started_at, sheet.updated_at, sheet.cleared_at, sheet.clear_op);
+      `INSERT INTO owlery_note_sheets (id, state, rev, started_at, updated_at, cleared_at, clear_op, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(sheet.id, sheet.state, sheet.rev as number, sheet.started_at, sheet.updated_at, sheet.cleared_at, sheet.clear_op, (sheet.expires_at ?? null) as string | null);
     const seqs = new Set<number>();
     for (const [j, line] of (sheet.strokes as unknown[]).entries()) {
       const at = `${where} line ${j}`;
