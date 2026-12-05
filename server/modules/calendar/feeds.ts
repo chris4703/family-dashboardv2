@@ -391,9 +391,10 @@ export function syncedAt(feeds: CalendarFeed[]): string | null {
   return stamps.reduce((oldest, stamp) => (stamp < oldest ? stamp : oldest));
 }
 
-/** Anything unsure anywhere makes the whole view unsure. */
+/** Only configured feeds affect the view; an unused feed is not an outage. */
 export function anyStale(feeds: CalendarFeed[]): boolean {
-  return feeds.some((feed) => feed.stale);
+  const configured = feeds.filter((feed) => feed.state !== 'not_connected');
+  return configured.length === 0 || configured.some((feed) => feed.stale);
 }
 
 /**
