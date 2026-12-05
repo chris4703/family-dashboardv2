@@ -12,12 +12,11 @@ import { NO_PHOTO_FAILURES, photoCard, photoShows, PHOTO_RETRY_MS, stillWaiting,
  * memories viewer on that photo (run ISA burrow-wall-memories, ISC-1). The
  * fallback is not a control and opens nothing (ISC-4).
  */
-export function PhotoCard({ block, index, onOpen, onNewspaper }: {
+export function PhotoCard({ block, index, onOpen }: {
   block: PensievePanelBlock | null | undefined;
   index: number;
   /** Open the memories viewer on the photo at this address. */
   onOpen?: (src: string) => void;
-  onNewspaper?: () => void;
 }) {
   // Each failed photo with its own retry deadline (photo.ts): one failing never moves another's.
   const [failures, setFailures] = useState<PhotoFailures>(NO_PHOTO_FAILURES);
@@ -54,7 +53,6 @@ export function PhotoCard({ block, index, onOpen, onNewspaper }: {
           <div className="wall-cap"><b>The Clark Chronicle</b><span>on this day</span></div>
         </>
       )}
-      {onNewspaper ? <button className="wall-photo-newspaper" type="button" onClick={onNewspaper}>Show newspaper</button> : null}
     </section>
   );
 }

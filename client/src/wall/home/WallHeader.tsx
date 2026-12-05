@@ -14,6 +14,7 @@ export type WallHeaderProps = {
   weather?: MapWeather;
   /** The board's places that are on. */
   places?: readonly WallPlaceId[];
+  onNewspaper?: () => void;
 };
 
 /**
@@ -50,7 +51,7 @@ export function WallHeader(props: WallHeaderProps) {
   return <HeaderRoomGate><WallHeaderRow {...props} /></HeaderRoomGate>;
 }
 
-function WallHeaderRow({ now, lost, weather, places = [] }: WallHeaderProps) {
+function WallHeaderRow({ now, lost, weather, places = [], onNewspaper }: WallHeaderProps) {
   const clock = houseClock(now);
   const room = useHeaderRoom();
   const timers = room.timers;
@@ -68,7 +69,10 @@ function WallHeaderRow({ now, lost, weather, places = [] }: WallHeaderProps) {
       {places.includes('timer') ? <div className="wall-place" data-place="timer"><TimerControl /></div> : null}
       {weatherOn ? <div className="wall-place" data-place="weather"><HeaderWeather weather={weather} now={now} /></div> : null}
       <div className="wall-when">
-        {dateUnder ? null : <div className="wall-date">{timers ? houseShortDate(now) : clock.date}</div>}
+        <div className="wall-date-column">
+          {onNewspaper ? <button className="wall-newspaper-button" type="button" onClick={onNewspaper}>Show newspaper</button> : null}
+          {dateUnder ? null : <div className="wall-date">{timers ? houseShortDate(now) : clock.date}</div>}
+        </div>
         <div className="wall-clock">{clock.time}<span>{clock.half}</span></div>
       </div>
     </header>

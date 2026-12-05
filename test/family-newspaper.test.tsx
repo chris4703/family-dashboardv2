@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PhotoCard } from '../client/src/wall/home/PhotoCard.tsx';
+import { WallHeader } from '../client/src/wall/home/WallHeader.tsx';
 import { frontStart, frontStep, NO_HOLDS } from '../client/src/wall/front/front.ts';
 
-test('the photo card offers an immediate newspaper button even without photos', () => {
-  const html = renderToStaticMarkup(createElement(PhotoCard, { block: null, index: 0, onNewspaper: () => {} }));
+test('the header offers an immediate newspaper button', () => {
+  const html = renderToStaticMarkup(createElement(WallHeader, { now: new Date(), lost: null, onNewspaper: () => {} }));
   expect(html).toContain('Show newspaper');
 });
 
