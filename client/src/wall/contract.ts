@@ -115,6 +115,7 @@ export interface WallAutoViewArgs {
  * closed; the front page decides for itself when to show, and a touch takes it down.
  */
 export interface WallFrontPageProps {
+  openRequest?: number;
   panel: WallPanel | null;
   now: Date;
   /** The header's words when the wall has lost the house, else null (ISC-110). */

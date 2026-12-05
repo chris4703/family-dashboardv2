@@ -52,9 +52,11 @@ export const NO_HOLDS: FrontHolds = { pat: false, held: false, ringing: false, n
 
 /** `board`: the home board shows; `front`: the front page; `leaving`: a touch is taking it down. */
 export type FrontPhase = 'board' | 'front' | 'leaving';
-export type FrontState = { phase: FrontPhase; quietSince: number };
+export type FrontState = { phase: FrontPhase; quietSince: number; manual?: boolean };
 
 export type FrontInput =
+  /** A person explicitly opens the newspaper, including during night hours. */
+  | { kind: 'open'; at: number; holds: FrontHolds }
   /** The clock, with what holds the wall now. */
   | { kind: 'tick'; at: number; holds: FrontHolds }
   /** A finger down (or a key) anywhere on the wall; `onLead` when it is on the lead photograph. */
@@ -73,9 +75,11 @@ export const anyHold = (holds: FrontHolds) => holds.pat || holds.held || holds.r
 
 export function frontStep(state: FrontState, input: FrontInput): FrontState {
   switch (input.kind) {
+    case 'open':
+      return anyHold({ ...input.holds, night: false }) ? state : { phase: 'front', quietSince: input.at, manual: true };
     case 'tick':
       // Anything holding the wall takes the front page down and starts the quiet over when it ends.
-      if (anyHold(input.holds)) return { phase: 'board', quietSince: input.at };
+      if (anyHold({ ...input.holds, night: input.holds.night && !(state.phase === 'front' && state.manual) })) return { phase: 'board', quietSince: input.at };
       if (state.phase === 'board' && input.at - state.quietSince >= FRONT_IDLE_MS) return { phase: 'front', quietSince: state.quietSince };
       return state;
     case 'touch':

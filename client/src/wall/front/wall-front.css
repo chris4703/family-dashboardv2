@@ -95,15 +95,14 @@
 .wall-front-face-back { transform: rotateY(180deg); background: var(--news-paper-2); }
 .wall-front-shade { position: absolute; inset: 0; background: var(--news-ink); opacity: 0; pointer-events: none; }
 .wall-front-curl { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(to left, var(--news-lift) 0, transparent 110px); }
-/* a still never stands frozen: a slow drift, without end, by transform only (ISC-41) */
-.wall-front-drift { position: absolute; inset: -2%; animation: wall-front-drift 26s ease-in-out infinite alternate; }
-@keyframes wall-front-drift { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.07) translate(-1.4%, .8%); } }
+/* Show the whole photo, including the edges of portrait images. */
+.wall-front-drift { position: absolute; inset: 0; }
 .wall-front-plate { position: absolute; inset: 0; }
-.wall-front-plate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.wall-front-plate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }
 /* a Live Photo's moving half, over its still in the same drift (ISC-41, ISC-42): unseen until it has presented a
    frame, so the still shows through every moment it has none; it fades in on that frame and then loops without
    end (the Burrow makes it forward then backward, so the wrap never jumps); it takes no pointer, so every tap reaches the button */
-.wall-front-clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; opacity: 0; pointer-events: none; }
+.wall-front-clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; opacity: 0; pointer-events: none; }
 .wall-front-clip[data-front-clip-phase="playing"] { opacity: 1; animation: wall-front-clip-in .35s ease both; }
 @keyframes wall-front-clip-in { from { opacity: 0; } to { opacity: 1; } }
 /* newsprint over the photograph: a fine dot screen and a darkened edge, so it sits on the paper */

@@ -38,6 +38,7 @@ export function HomeBoard({
   onRing,
   onMemories,
   onNote,
+  onNewspaper,
   under = false,
   pat,
   places = wallPlacesOn(),
@@ -52,6 +53,7 @@ export function HomeBoard({
   onMemories?: (src: string) => void;
   /** Open the family's note board full screen (the note place). */
   onNote?: () => void;
+  onNewspaper?: () => void;
   /** True while the memories viewer covers the board: it stays mounted, hidden and inert. */
   under?: boolean;
   pat: ReactNode;
@@ -71,7 +73,7 @@ export function HomeBoard({
       <MusicCard map={blocks?.map} busy={music.busy} problem={music.problem} onMedia={music.onMedia} />
       <TasksCard board={blocks?.tasks} onRing={onRing} countdowns={blocks?.calendar?.countdowns} now={now} places={shown} />
       {shown.includes('note') ? <div className="wall-place" data-place="note"><NoteSlip note={blocks?.owlery?.note} onOpen={() => onNote?.()} /></div> : null}
-      <PhotoCard block={blocks?.pensieve} index={turn} onOpen={onMemories} />
+      <PhotoCard block={blocks?.pensieve} index={turn} onOpen={onMemories} onNewspaper={onNewspaper} />
       <DailyFactCard now={now} />
       <Dock onDoor={onDoor} pat={pat} />
     </div>

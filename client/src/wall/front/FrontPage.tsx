@@ -43,7 +43,7 @@ export function FrontPage(props: WallFrontPageProps) {
   return <FrontTimerHoldsGate><FrontPageLayer {...props} /></FrontTimerHoldsGate>;
 }
 
-function FrontPageLayer({ panel, now, lost, patActive, openPhoto }: WallFrontPageProps) {
+function FrontPageLayer({ panel, now, lost, patActive, openPhoto, openRequest = 0 }: WallFrontPageProps) {
   const held = useWallHeld();
   const timers = useFrontTimerHolds();
   const [state, apply] = useReducer((current: FrontState, input: FrontInput) => frontStep(current, input), Date.now(), frontStart);
@@ -67,6 +67,13 @@ function FrontPageLayer({ panel, now, lost, patActive, openPhoto }: WallFrontPag
     if (kept) apply(kept);
     apply(input);
   }, []);
+
+  const lastOpenRequest = useRef(openRequest);
+  useEffect(() => {
+    if (openRequest === lastOpenRequest.current) return;
+    lastOpenRequest.current = openRequest;
+    dispatch({ kind: 'open', at: Date.now(), holds: holds.current });
+  }, [openRequest, dispatch]);
 
   // The clock: every second, read the time and what holds the wall, and let the rules decide.
   useEffect(() => {

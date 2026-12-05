@@ -336,6 +336,7 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 /* ---------- photo ---------- */
 .wall-photo { left: 1340px; top: 152px; width: 536px; height: 380px; padding: 14px; transform: rotate(1.1deg); }
 .wall-photo::before { display: none; }
+.wall-photo-newspaper { position: absolute; z-index: 3; top: 18px; right: 18px; min-height: 64px; padding: 0 16px; border: 2px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font-size: 21px; font-weight: 700; cursor: pointer; }
 .wall-pic {
   position: absolute; inset: 14px 14px 74px; overflow: hidden; border-radius: 3px;
   background: linear-gradient(135deg, var(--ink-2), var(--line-soft) 45%, var(--accent-2));

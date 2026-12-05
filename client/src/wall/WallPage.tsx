@@ -167,6 +167,7 @@ function WallStage() {
   const [memories, setMemories] = useState<WallMemoriesOpen | null>(null);
   const shown: WallView = memories ? 'memories' : view;
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [newspaperRequest, setNewspaperRequest] = useState(0);
   const [focusPerson, setFocusPerson] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
   // What the home board and the doors are handed: none of another house day's blocks as today's (ISC-178).
@@ -346,6 +347,7 @@ function WallStage() {
               onRing={(id) => setView('family', id)}
               onMemories={openMemories}
               onNote={() => setView('note')}
+              onNewspaper={() => setNewspaperRequest(value => value + 1)}
               under={memories !== null || voiceOpen}
               pat={<button type="button" className="wall-pat-button" aria-label="Talk to Jeeves" onClick={() => setVoiceOpen(true)}><span className="wall-pat-orb" aria-hidden="true"><i className="wall-pat-orb-halo" /><i className="wall-pat-orb-mark" /></span><span className="wall-pat-door-words"><b>JEEVES</b><span>tap to talk</span></span></button>}
               places={placesOn}
@@ -362,7 +364,7 @@ function WallStage() {
           )}
         {/* The Clark Chronicle (lane F): a layer over the home board, only on home with the viewer closed, under Pat and the timers. */}
         {FRONT_PAGE_READY && view === 'home' && !memories
-          ? <FrontPage panel={panel} now={now} lost={lost} patActive={pat.active || voiceOpen} openPhoto={openMemories} />
+          ? <FrontPage panel={panel} now={now} lost={lost} patActive={pat.active || voiceOpen} openPhoto={openMemories} openRequest={newspaperRequest} />
           : null}
         {/* What Pat just added by voice, with Undo (lane H, H3): read with the panel the moment her turn ends. Its z-index
             (108) sets it over Pat (50) and under the timers' cards (110, 120), so it mounts here and the timers' layer stays last. */}

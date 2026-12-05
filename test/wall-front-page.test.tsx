@@ -941,10 +941,9 @@ describe('what it says', () => {
     expect(tag).toContain('data-front-clip=""');
     expect(tag).toContain('data-front-clip-phase="loading"');
     expect(tag).toMatch(/\bloop=""/);
-    // The drift runs under both, never paused: the still drifts, and so does the clip over it.
+    // Both the still and clip stay inside the frame so portrait edges remain visible.
     const css = source(`${FRONT_DIR}/wall-front.css`);
-    expect(css).toContain('.wall-front-drift { position: absolute; inset: -2%; animation: wall-front-drift 26s ease-in-out infinite alternate; }');
-    expect(css).toMatch(/@keyframes wall-front-drift \{ from \{ transform: [^}]+\} to \{ transform: [^}]+\} \}/);
+    expect(css).toContain('.wall-front-drift { position: absolute; inset: 0; }');
     expect(css).not.toMatch(/animation-play-state/);
     // A still draws no clip and drifts as before.
     const still = draw();
@@ -961,8 +960,8 @@ describe('what it says', () => {
     expect(css).toContain('.wall-front-clip[data-front-clip-phase="playing"] { opacity: 1; animation: wall-front-clip-in .35s ease both; }');
     // It never fades back to the still once shown: it loops on, so no fade-out rule is drawn.
     expect(css).not.toMatch(/wall-front-clip-out|data-front-fading/);
-    expect(css).toMatch(/\.wall-front-clip \{[^}]*object-fit: cover; object-position: 50% 30%;[^}]*\}/);
-    expect(css).toContain('.wall-front-plate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }');
+    expect(css).toMatch(/\.wall-front-clip \{[^}]*object-fit: contain; object-position: center;[^}]*\}/);
+    expect(css).toContain('.wall-front-plate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }');
     // The look is taken on each frame the screen presents (requestVideoFrameCallback) and as it plays, and only a
     // real picture counts: on the Pi a clip it cannot decode plays on at 0 by 0 with no error event, so it stays
     // unseen in `starting` and its deadline gives it up, the still drifting on.
