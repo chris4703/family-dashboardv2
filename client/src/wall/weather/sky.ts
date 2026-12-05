@@ -41,14 +41,26 @@ export const SKY: Readonly<Record<string, { word: string; mark: string }>> = {
   exceptional: { word: 'Wild weather', mark: 'storm' },
 };
 
+// Open-Meteo supplies readable labels, while Home Assistant supplies state keys.
+const OPEN_METEO_SKIES: Readonly<Record<string, string>> = {
+  'clear': 'sunny', 'mostly clear': 'partlycloudy', 'partly cloudy': 'partlycloudy',
+  'cloudy': 'cloudy', 'fog': 'fog', 'drizzle': 'rainy', 'freezing drizzle': 'snowy-rainy',
+  'rain': 'rainy', 'heavy rain': 'pouring', 'freezing rain': 'snowy-rainy',
+  'snow': 'snowy', 'heavy snow': 'snowy', 'showers': 'rainy', 'heavy showers': 'pouring',
+  'snow showers': 'snowy', 'thunderstorms': 'lightning-rainy', 'storms with hail': 'hail',
+};
+const skyKey = (condition: string) => OPEN_METEO_SKIES[condition.toLowerCase()] ?? condition;
+
 /** The sky's word, or null for a sky the wall does not know (it then names no sky). */
 export function skyWord(condition: string): string | null {
-  return Object.hasOwn(SKY, condition) ? SKY[condition]!.word : null;
+  const key = skyKey(condition);
+  return Object.hasOwn(SKY, key) ? SKY[key]!.word : null;
 }
 
 /** The kit mark for a sky, or null. */
 export function skyMark(condition: string): string | null {
-  return Object.hasOwn(SKY, condition) ? SKY[condition]!.mark : null;
+  const key = skyKey(condition);
+  return Object.hasOwn(SKY, key) ? SKY[key]!.mark : null;
 }
 
 /** A temperature as the wall prints it: whole degrees and the degree sign. */

@@ -20,8 +20,8 @@ services:
       BURROW_DAILY_TITLE: The Clark Chronicle
       BURROW_DEMO_MODE: "off"
       BURROW_WALL_NETS: 127.0.0.1,::1,private
-      BURROW_WEATHER_LAT: "35.1983"
-      BURROW_WEATHER_LON: "-111.6513"
+      BURROW_WEATHER_LAT: "${BURROW_WEATHER_LAT:-35.1983}"
+      BURROW_WEATHER_LON: "${BURROW_WEATHER_LON:--111.6513}"
     env_file:
       - path: ./var/family-migration/google-calendar.env
         required: false
