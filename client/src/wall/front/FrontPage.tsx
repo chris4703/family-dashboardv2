@@ -171,6 +171,21 @@ function FrontPageLayer({ panel, now, lost, patActive, openPhoto, openRequest = 
   const up = state.phase === 'front';
   const count = order.length;
 
+  // Pick a fresh starting point each time the newspaper opens, then cycle normally.
+  const pickedForOpening = useRef(false);
+  useEffect(() => {
+    if (!up) { pickedForOpening.current = false; return; }
+    if (pickedForOpening.current || count === 0 || panel?.blocks.pensieve?.source !== 'google_album') return;
+    pickedForOpening.current = true;
+    setTurn((current) => {
+      const list = orderRef.current;
+      const previous = list.findIndex((entry) => entry.slide.src === (current.shownSrc ?? lastDrawnSrc.current));
+      let next = Math.floor(Math.random() * (previous >= 0 && list.length > 1 ? list.length - 1 : list.length));
+      if (previous >= 0 && list.length > 1 && next >= previous) next++;
+      return { at: next, shownSrc: list[next]!.slide.src, comingSrc: null, turning: false };
+    });
+  }, [up, count, panel?.blocks.pensieve?.source]);
+
   let shownIdx = -1;
   if (count > 0) {
     const anchor = turn.shownSrc ?? lastDrawnSrc.current;
