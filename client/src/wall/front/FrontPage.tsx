@@ -144,7 +144,7 @@ function FrontPageLayer({ panel, now, lost, patActive, openPhoto, openRequest = 
   const liveEntries = panel?.blocks.pensieve?.front?.live;
   const onClipFailed = useCallback(() => bumpClips((n) => n + 1), []);
   const order = panel?.blocks.pensieve?.source === 'google_album'
-    ? wallSlides(panel.blocks.pensieve).map((slide) => ({ slide, motion: null }))
+    ? wallSlides(panel.blocks.pensieve).map((slide) => ({ slide, motion: /^\/api\/panel\/m\/pensieve\/google-video\/[a-f0-9]{32}$/.test(slide.motion ?? '') ? slide.motion! : null }))
     : leadOrder(wallSlides(panel?.blocks.pensieve), panel?.blocks.pensieve?.front);
   useEffect(() => {
     if (!liveEntries?.length) return undefined;

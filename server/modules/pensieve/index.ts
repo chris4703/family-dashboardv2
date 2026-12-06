@@ -37,7 +37,7 @@ import {
   wallDayView, wallImageIds, widgetView, yearView,
 } from './view.ts';
 import { demoFacePath, demoImageResponse, demoPhotoPath, isPensieveDemo } from '../../demo/index.ts';
-import { googleAlbumConfigured, googleAlbumImage, googleAlbumPanel, startGoogleAlbum } from './google-album.ts';
+import { googleAlbumConfigured, googleAlbumImage, googleAlbumPanel, googleAlbumVideo, startGoogleAlbum } from './google-album.ts';
 
 /**
  * Pensieve is for the family (C2). The router already refuses a guest, who
@@ -68,6 +68,8 @@ const now = () => Date.now();
  */
 async function wallPhotosApi({ db, req, ip, method, subPath }: PanelApiCtx): Promise<Response | null> {
   if (method !== 'GET') return null;
+  const googleVideo = /^\/google-video\/([a-f0-9]{32})$/.exec(subPath);
+  if (googleVideo && googleAlbumConfigured()) return googleAlbumVideo(googleVideo[1]!, ip);
   const google = /^\/google\/([a-f0-9]{32})$/.exec(subPath);
   if (google && googleAlbumConfigured()) return googleAlbumImage(google[1]!, ip);
   const demo = isPensieveDemo(db);

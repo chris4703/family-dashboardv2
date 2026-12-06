@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { inNets } from '../../lib/nets.ts';
 import { notFound } from '../../lib/http.ts';
 
-type AlbumItem = { id: string; url: string; year: number };
+type AlbumItem = { id: string; url: string; year: number; video: boolean };
 let items: AlbumItem[] = [];
 let refreshed: string | null = null;
 let started = false;
@@ -28,14 +28,14 @@ export function parseAlbumPage(body: string): { items: AlbumItem[]; next: string
   if (!Array.isArray(inner[1])) throw new Error('album response has no item list');
   const parsed: AlbumItem[] = [];
   for (const raw of inner[1]) {
-    if (!Array.isArray(raw) || typeof raw[0] !== 'string' || !Array.isArray(raw[1]) || typeof raw[1][0] !== 'string' || isVideo(raw)) continue;
+    if (!Array.isArray(raw) || typeof raw[0] !== 'string' || !Array.isArray(raw[1]) || typeof raw[1][0] !== 'string') continue;
     let url: URL;
     try { url = new URL(raw[1][0]); } catch { continue; }
     if (url.protocol !== 'https:' || url.hostname !== 'lh3.googleusercontent.com' || url.username || url.password || url.port) continue;
     const id = createHash('sha256').update(raw[0]).digest('hex').slice(0, 32);
     const captured = typeof raw[2] === 'number' ? new Date(raw[2]) : null;
     const year = captured && Number.isFinite(captured.getTime()) ? captured.getUTCFullYear() : 0;
-    parsed.push({ id, url: url.href.replace(/=[wh]\d+(?:-[a-z0-9]+)*$/i, '') + '=w1920-h1080', year });
+    parsed.push({ id, url: url.href.replace(/=[wh]\d+(?:-[a-z0-9]+)*$/i, '') + '=w1920-h1080', year, video: isVideo(raw) });
   }
   return { items: parsed, next: typeof inner[2] === 'string' && inner[2] ? inner[2] : null };
 }
@@ -78,7 +78,27 @@ export function startGoogleAlbum(): void {
 }
 
 export function googleAlbumPanel() {
-  return { source: 'google_album' as const, status: refreshed ? 'ok' as const : 'offline' as const, asOf: refreshed, slides: items.slice(0, 300).map((item) => ({ year: item.year, ago: 'family album', people: [] as string[], place: null, src: `/api/panel/m/pensieve/google/${item.id}` })) };
+  return { source: 'google_album' as const, status: refreshed ? 'ok' as const : 'offline' as const, asOf: refreshed, slides: items.slice(0, 300).map((item) => ({ year: item.year, ago: 'family album', people: [] as string[], place: null, src: `/api/panel/m/pensieve/google/${item.id}`, ...(item.video ? { motion: `/api/panel/m/pensieve/google-video/${item.id}` } : {}) })) };
+}
+
+/** Stream only an identified album video's bytes to the family network. */
+export async function googleAlbumVideo(id: string, ip: string): Promise<Response> {
+  if (!inNets(ip, process.env.BURROW_WALL_NETS)) throw notFound('no such video');
+  const item = items.find((photo) => photo.id === id && photo.video);
+  if (!item) throw notFound('no such video');
+  const url = item.url.replace(/=w1920-h1080$/, '=dv');
+  let response: Response;
+  try {
+    const first = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(30_000) });
+    if (first.status >= 300 && first.status < 400) {
+      const destination = new URL(first.headers.get('location') ?? '', url);
+      if (destination.protocol !== 'https:' || destination.hostname !== 'video-downloads.googleusercontent.com' || destination.username || destination.password || destination.port) throw new Error('unexpected video host');
+      response = await fetch(destination, { redirect: 'error', signal: AbortSignal.timeout(30_000) });
+    } else response = first;
+  } catch { throw notFound('no such video'); }
+  const length = Number(response.headers.get('content-length'));
+  if (!response.ok || !response.body || !/^video\/mp4(?:;|$)/i.test(response.headers.get('content-type') ?? '') || !length || length > 64 * 1024 * 1024) throw notFound('no such video');
+  return new Response(response.body, { headers: { 'content-type': 'video/mp4', 'content-length': String(length), 'cache-control': 'private, max-age=1800', 'x-content-type-options': 'nosniff' } });
 }
 
 export async function googleAlbumImage(id: string, ip: string): Promise<Response> {
