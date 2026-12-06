@@ -75,12 +75,13 @@ interface TimersActions {
   cancel: (id: string) => void;
   leaveHome: () => void;
   startLocal: (ask: { seconds: number; name: string | null }) => void;
+  unlockAudio: () => void;
   /** The timers' state this instant, before React has drawn it. */
   current: () => TimersState;
 }
 
 const QUIET = initialTimersState(0);
-const NO_ACTIONS: TimersActions = { openList: () => {}, closeList: () => {}, page: () => {}, touchList: () => {}, stop: () => {}, dismiss: () => {}, cancel: () => {}, leaveHome: () => {}, startLocal: () => {}, current: () => QUIET };
+const NO_ACTIONS: TimersActions = { openList: () => {}, closeList: () => {}, page: () => {}, touchList: () => {}, stop: () => {}, dismiss: () => {}, cancel: () => {}, leaveHome: () => {}, startLocal: () => {}, unlockAudio: () => {}, current: () => QUIET };
 
 // Two contexts: the state changes every second while a timer runs, and only
 // the pills and the layer should draw again for it; the actions never change.
@@ -97,6 +98,30 @@ export function TimersProvider({ bridge, children }: { bridge: FeedBridge; child
   const ref = useRef<WallTimers | null>(null);
   // The newest state, written as it changes, so the fresh-reload watch reads it between renders.
   const stateRef = useRef(state);
+  const audio = useRef<AudioContext | null>(null);
+
+  useEffect(() => {
+    if (!state.ringing?.timers.some((timer) => timer.id.startsWith('local_'))) return undefined;
+    const beep = () => {
+      const context = audio.current;
+      if (!context || context.state !== 'running') return;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = 880;
+      gain.gain.setValueAtTime(0.001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.2, context.currentTime + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.45);
+      oscillator.connect(gain).connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + 0.46);
+    };
+    beep();
+    const timer = window.setInterval(beep, 1000);
+    return () => window.clearInterval(timer);
+  }, [Boolean(state.ringing?.timers.some((timer) => timer.id.startsWith('local_')))]);
+
+  useEffect(() => () => { void audio.current?.close(); }, []);
 
   useEffect(() => {
     const timers = createWallTimers({
@@ -127,6 +152,12 @@ export function TimersProvider({ bridge, children }: { bridge: FeedBridge; child
     dismiss: () => ref.current?.dismiss(),
     cancel: (id) => ref.current?.cancel(id),
     leaveHome: () => ref.current?.leaveHome(),
+    unlockAudio: () => {
+      try {
+        audio.current ??= new AudioContext();
+        if (audio.current.state === 'suspended') void audio.current.resume();
+      } catch { /* The visual alarm still works if the device has no audio. */ }
+    },
     startLocal: (ask) => {
       const now = Date.now();
       const recent = stateRef.current.timers.some(
@@ -183,6 +214,10 @@ export function useTimersInHeader(): boolean {
 
 export function useTimersStartLocal(): (ask: { seconds: number; name: string | null }) => void {
   return useContext(TimersActionsContext).startLocal;
+}
+
+export function useTimersUnlockAudio(): () => void {
+  return useContext(TimersActionsContext).unlockAudio;
 }
 
 /** The timers as a reader outside this folder may see them: read-only, no actions, none of the model's inner state (ISC-213). */
@@ -461,7 +496,7 @@ function doneView(state: TimersState, onStop: () => void): ReactNode {
         <button type="button" className="wall-timer-stop" data-timers="stop" onClick={onStop}>STOP</button>
         {state.ringing!.stopOwed
           ? <p className="wall-timer-done-say" data-timers="stop-owed" role="status">Stopping as soon as Pat’s speaker answers. You can also say “Stop”.</p>
-          : <p className="wall-timer-done-say">or say “Stop”</p>}
+          : !state.ringing!.timers.every((timer) => timer.id.startsWith('local_')) ? <p className="wall-timer-done-say">or say “Stop”</p> : null}
       </div>
     </div>
   );

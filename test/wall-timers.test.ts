@@ -649,6 +649,15 @@ describe('ISC-120 to ISC-123, ISC-150: a timer is done', () => {
     expect(rule('.wall-timer-done')).not.toMatch(/transition/);
   });
 
+  test('a local timer can be stopped even without a voice satellite', () => {
+    const r = rig();
+    ringing(r, 'local_test', 'dinner', 60);
+    r.socket().onclose?.({});
+    r.timers.stop();
+    expect(r.timers.state().ringing).toBeNull();
+    expect(r.sent()).not.toContain('stop_timer_ringing');
+  });
+
   test('stop offline: Stop tapped while the feed is down keeps the card up, says the stop is on its way, and sends it as soon as the link is back', () => {
     const r = rig();
     ringing(r, 't1', 'pasta', 600);

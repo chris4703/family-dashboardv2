@@ -309,6 +309,9 @@ export function isStandaloneTimers(): boolean {
 }
 
 function runStandaloneTimerIntent(body: TimerIntent): unknown {
+  for (const [id, timer] of standaloneTimers) {
+    if (timer.startedAt + timer.seconds * 1000 <= Date.now()) standaloneTimers.delete(id);
+  }
   const seconds = (body.data.hours ?? 0) * 3600 + (body.data.minutes ?? 0) * 60 + (body.data.seconds ?? 0);
   const name = body.data.name ?? null;
   if (body.name === 'HassStartTimer') {
@@ -338,7 +341,7 @@ function runStandaloneTimerIntent(body: TimerIntent): unknown {
 }
 
 const production = createTimerStartApi({
-  send: () => timerIntentSender() ?? (isStandaloneTimers() ? async (body) => runStandaloneTimerIntent(body) : null),
+  send: () => isStandaloneTimers() ? async (body) => runStandaloneTimerIntent(body) : timerIntentSender(),
   satellite: () => wallSatellite() ?? (isStandaloneTimers() ? STANDALONE_SATELLITE : null),
   nets: () => process.env.BURROW_WALL_NETS,
   now: () => Date.now(),

@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useWallHold } from '../hold.ts';
 import { useTimersInHeader } from '../timers/Timers.tsx';
-import { useTimersStartLocal } from "../timers/Timers.tsx";
+import { useTimersStartLocal, useTimersUnlockAudio } from '../timers/Timers.tsx';
 import { WALL_IDLE_MS } from '../views/auto-view.ts';
 import { sendTimerStart, type TimerSend } from './calls.ts';
 import { CLOSED, timerAnswer, timerTap, type TimerSheetState, type TimerTap } from './flow.ts';
@@ -25,6 +25,7 @@ import { TimerButtonView, TimerSheetView } from './TimerSheet.tsx';
 export function TimerStartControl({ send = sendTimerStart }: { send?: TimerSend }) {
   const beside = useTimersInHeader();
   const startLocal = useTimersStartLocal();
+  const unlockAudio = useTimersUnlockAudio();
   const [state, setState] = useState<TimerSheetState>(CLOSED);
   const [stage, setStage] = useState<HTMLElement | null>(null);
   const [touches, setTouches] = useState(0);
@@ -40,6 +41,7 @@ export function TimerStartControl({ send = sendTimerStart }: { send?: TimerSend 
   }, [state.open, state.sending, touches]);
 
   const tap = (input: TimerTap) => {
+    if (input.kind === 'open') unlockAudio();
     // Read at the tap, from this draw: nothing below reads the tap or a ref inside a state updater.
     if (sending.current && input.kind !== 'close') return;
     const step = timerTap(state, input);

@@ -79,7 +79,8 @@ export function createWallTimers(deps: WallTimersDeps): WallTimers {
       if (disposed) return;
       apply({ kind: 'tick' });
       if (!state.ringing) return;
-      apply({ kind: 'stop', sent: deps.send('stop_timer_ringing') });
+      const local = state.ringing.timers.every((timer) => timer.id.startsWith('local_'));
+      apply({ kind: 'stop', sent: local || deps.send('stop_timer_ringing') });
     },
     openList: () => apply({ kind: 'open-list' }),
     closeList: () => apply({ kind: 'close-list' }),
