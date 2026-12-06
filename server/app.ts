@@ -285,7 +285,7 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
       const calendarChange = /\b(?:add|create|schedule|change|edit|update|move|delete|remove|cancel|reschedule)\b/i.test(input.text) && /\b(?:calendar|event|appointment|meeting)\b/i.test(input.text);
       let spokenAnswer: string | undefined;
       let helpKind: 'light_target' | 'device_failure' | undefined;
-      if (calendarChange) spokenAnswer = 'Please ask a parent to update the shared Family Calendar. The change will appear here after it syncs.';
+      if (calendarChange) spokenAnswer = 'Please ask a parent to update the shared FamilyDashboard calendar. The change will appear here after it syncs.';
       else if (lightCommand) {
         const result = await familyLightCommand(lightCommand);
         audit(db, { kind: 'anon', scopes: [] }, 'family.voice.light', result.target ?? null, { desired: lightCommand.state, outcome: result.outcome });

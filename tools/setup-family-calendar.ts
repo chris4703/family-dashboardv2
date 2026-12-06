@@ -13,7 +13,7 @@ let familyIds: string[] = [];
 await runMint({ clientId, clientSecret, port: DEFAULT_PORT, allowPipe: false }, {
   fetch: async (url, init) => {
     const response = await fetch(url, init);
-    if (url === CALENDAR_LIST_URL && response.ok) familyIds = readCalendarList(await response.clone().json()).filter(item => item.summary === 'Family').map(item => item.id);
+    if (url === CALENDAR_LIST_URL && response.ok) familyIds = readCalendarList(await response.clone().json()).filter(item => item.summary === 'FamilyDashboard').map(item => item.id);
     return response;
   },
   waitForCode,
@@ -27,7 +27,7 @@ await runMint({ clientId, clientSecret, port: DEFAULT_PORT, allowPipe: false }, 
   },
 });
 if (!refreshToken) throw new Error('Google did not return a refresh token');
-if (familyIds.length !== 1) throw new Error('Expected exactly one calendar named Family; select the correct calendar before retrying');
+if (familyIds.length !== 1) throw new Error('Expected exactly one calendar named FamilyDashboard; select the correct calendar before retrying');
 const entries: Record<string, string> = { BURROW_CAL_CLIENT_ID: clientId, BURROW_CAL_CLIENT_SECRET: clientSecret, BURROW_CAL_FAMILY_REFRESH_TOKEN: refreshToken, BURROW_CAL_FAMILY_CALENDAR_ID: familyIds[0]! };
 for (const value of Object.values(entries)) if (!/^[A-Za-z0-9@._/+-]+$/.test(value)) throw new Error('Google returned a credential with an unsupported character; nothing was written');
 const target = resolve(outputPath);
