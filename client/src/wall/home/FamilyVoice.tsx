@@ -49,7 +49,7 @@ export function FamilyVoice({ onClose }: { onClose: () => void }) {
   };
   return <section className="family-voice" aria-label="Jeeves family voice assistant">
     <header><strong>Jeeves</strong><button onClick={onClose}>← Dashboard</button></header>
-    <main><div className="family-voice-center"><div className="family-voice-orb" aria-hidden="true">◉</div>
+    <main><div className="family-voice-center"><div className="family-voice-orb" data-voice-phase={phase} aria-hidden="true"><span className="family-voice-orb-symbol">◉</span>{phase === 'listening' && <span className="family-voice-listening-dot" />}</div>
       <h2>{phase === 'listening' ? 'Listening…' : phase === 'thinking' ? 'Thinking…' : phase === 'speaking' ? 'Speaking…' : phase === 'playback' ? 'Your reply is ready' : phase === 'error' ? 'Let’s try that again' : 'What can I help with?'}</h2>
       <p role="status">{problem || (phase === 'listening' ? 'Go ahead, I’m here.' : phase === 'ready' ? 'Tap the microphone and talk naturally.' : '')}</p>
       {phase === 'listening' ? <button onClick={() => recognition.current?.stop()}>■ &nbsp; Stop listening</button> : phase === 'speaking' ? <button onClick={() => { audio.current?.pause(); audio.current = null; window.speechSynthesis.cancel(); setPhase('ready'); }}>■ &nbsp; Stop speaking</button> : phase === 'playback' ? <button onClick={() => { setPhase('speaking'); void audio.current?.play().catch(() => { setProblem('The speaker could not play the reply.'); setPhase('error'); }); }}>▶ &nbsp; Play reply</button> : <button disabled={phase === 'thinking'} onClick={listen}>🎙 &nbsp; {phase === 'error' ? 'Try again' : 'Tap to talk'}</button>}
